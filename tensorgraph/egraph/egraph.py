@@ -199,10 +199,19 @@ class EGraph:
             callback(ra, rb)
         return new_rep
 
-    def _eclass_is_pure(self, cid: int, active: set[int] | None = None) -> bool:
+    def _eclass_is_pure(
+        self,
+        cid: int,
+        active: set[int] | None = None,
+        memo: dict[int, bool] | None = None,
+    ) -> bool:
         """Conservatively determine whether every represented term is pure."""
 
         rep = self.uf.find(cid)
+        if memo is None:
+            memo = {}
+        if rep in memo:
+            return memo[rep]
         active = set() if active is None else active
         if rep in active:
             return True
@@ -210,9 +219,12 @@ class EGraph:
         try:
             for node in self.nodes.get(rep, set()):
                 if node.tag == "Box" and not self.sig.is_pure(node.data[0]):
+                    memo[rep] = False
                     return False
-                if any(not self._eclass_is_pure(child, active) for child in node.children):
+                if any(not self._eclass_is_pure(child, active, memo) for child in node.children):
+                    memo[rep] = False
                     return False
+            memo[rep] = True
             return True
         finally:
             active.remove(rep)
@@ -258,34 +270,38 @@ class EGraph:
 
                 left, right = canon_children
                 right_nodes = self.nodes.get(right, set())
-                pure_left = self._eclass_is_pure(left)
+                has_del = any(node.tag == "Del" for node in right_nodes)
+                has_dup = any(node.tag == "Dup" for node in right_nodes)
+                pure_left = self._eclass_is_pure(left) if (has_del or has_dup) else False
 
-                if pure_left and any(node.tag == "Del" for node in right_nodes):
-                    dom_a, _ = self.sort[left]
+                if has_del and pure_left:
+                    left_rep = self.uf.find(left)
+                    dom_a, _ = self.sort[left_rep]
                     del_a = self.add_enode(ENode("Del", (dom_a,), ()), (dom_a, Obj("I")))
-                    if self.uf.find(del_a) != container_id:
+                    if self.uf.find(del_a) != self.uf.find(container_id):
                         self.merge(container_id, del_a, reason="del_naturality_pure")
 
-                if pure_left and any(node.tag == "Dup" for node in right_nodes):
-                    dom_a, cod_b = self.sort[left]
+                if has_dup and pure_left:
+                    left_rep = self.uf.find(left)
+                    dom_a, cod_b = self.sort[left_rep]
                     dup_a = self.add_enode(ENode("Dup", (dom_a,), ()), (dom_a, dom_a @ dom_a))
                     f_tensor_f = self.add_enode(
-                        ENode("Par", (), (left, left)),
+                        ENode("Par", (), (left_rep, left_rep)),
                         (dom_a @ dom_a, cod_b @ cod_b),
                     )
                     rhs = self.add_enode(
                         ENode("Seq", (), (dup_a, f_tensor_f)),
                         (dom_a, cod_b @ cod_b),
                     )
-                    if self.uf.find(rhs) != container_id:
+                    if self.uf.find(rhs) != self.uf.find(container_id):
                         self.merge(container_id, rhs, reason="dup_naturality_pure")
 
                 if any(node.tag == "Swap" for node in right_nodes):
-                    left_nodes = self.nodes.get(left, set())
+                    left_nodes = self.nodes.get(self.uf.find(left), set())
                     par_node = next((node for node in left_nodes if node.tag == "Par"), None)
                     if par_node is None:
                         continue
-                    f, g = par_node.children
+                    f, g = (self.uf.find(c) for c in par_node.children)
                     dom_f, cod_f = self.sort[f]
                     dom_g, cod_g = self.sort[g]
                     swap_ac = self.add_enode(
@@ -300,5 +316,5 @@ class EGraph:
                         ENode("Seq", (), (swap_ac, g_tensor_f)),
                         (dom_f @ dom_g, cod_g @ cod_f),
                     )
-                    if self.uf.find(rhs) != container_id:
+                    if self.uf.find(rhs) != self.uf.find(container_id):
                         self.merge(container_id, rhs, reason="swap_naturality")

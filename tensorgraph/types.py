@@ -23,6 +23,15 @@ class Obj:
 
     @staticmethod
     def tensor(a: Obj, b: Obj) -> Obj:
+        # Strict monoidal unit laws: I ⊗ A = A and A ⊗ I = A
+        if a.name == "I" and a.left is None and a.right is None:
+            return b
+        if b.name == "I" and b.left is None and b.right is None:
+            return a
+        # Strict monoidal associativity: canonical right-associated form A ⊗ (B ⊗ C)
+        if a.is_tensor():
+            assert a.left is not None and a.right is not None
+            return Obj.tensor(a.left, Obj.tensor(a.right, b))
         return Obj(name="⊗", left=a, right=b)
 
     @staticmethod

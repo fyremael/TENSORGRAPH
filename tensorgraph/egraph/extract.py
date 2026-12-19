@@ -1,9 +1,10 @@
 from __future__ import annotations
-from typing import Any, Callable
 
-from ..ir import Box, Expr, Id, Par, Seq, normalize
+from collections.abc import Callable
+from typing import Any
 
-from ..ir.primitives import Dup, Del, Swap, Case, Iter
+from ..ir import Box, Expr, Id, Par, Seq
+from ..ir.primitives import Case, Del, Dup, Iter, Swap
 from .egraph import EGraph
 from .enode import ENode
 
@@ -38,7 +39,7 @@ def make_host_aware_cost_function(
             op = en.data[0] if isinstance(en.data, (tuple, list)) else en.data
             op_str = str(op).lower()
 
-            is_fused = ("fused" in op_str and not "unfused" in op_str) or "graph" in op_str
+            is_fused = ("fused" in op_str and "unfused" not in op_str) or "graph" in op_str
 
             # Decoding phase (seq_len <= 8): minimize launch overhead
             if mode == "CUDA_GRAPH" or seq_len <= 8:
@@ -160,7 +161,5 @@ class Extractor:
 
             visiting.remove(r)
             return out  # Note: skip global normalize to preserve structure
-
-        return build(root)
 
         return build(root)
