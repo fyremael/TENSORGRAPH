@@ -54,6 +54,17 @@ class PIter(Pattern):
     count: int | str  # Exact match or capture variable name
 
 
+@dataclass(frozen=True)
+class PDup(Pattern):
+    obj: ObjLike
+
+
+@dataclass(frozen=True)
+class PSwap(Pattern):
+    left: ObjLike
+    right: ObjLike
+
+
 Subst = dict[str, int]
 ObjSubst = dict[str, Obj]
 DataSubst = dict[str, Any]
@@ -147,6 +158,22 @@ def ematch_at(
             
             # Match body
             outs.extend(ematch_at(eg, body_id, pat.body, env, oenv, new_denv))
+
+        elif isinstance(pat, PDup):
+            if en.tag != "Dup":
+                continue
+            (obj,) = en.data
+            new_oenv = dict(oenv)
+            if match_obj(pat.obj, obj, new_oenv):
+                outs.append((dict(env), new_oenv, dict(denv)))
+
+        elif isinstance(pat, PSwap):
+            if en.tag != "Swap":
+                continue
+            left_obj, right_obj = en.data
+            new_oenv = dict(oenv)
+            if match_obj(pat.left, left_obj, new_oenv) and match_obj(pat.right, right_obj, new_oenv):
+                outs.append((dict(env), new_oenv, dict(denv)))
 
         else:
             raise TypeError(type(pat))

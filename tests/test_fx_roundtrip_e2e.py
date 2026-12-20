@@ -26,6 +26,10 @@ from tensorgraph.backends import (
     make_tensorgraph_backend,
     optimize_model,
 )
+from tensorgraph.library.fx_rewrites import (
+    attention_associativity_rewrites,
+    make_attention_assoc_cost,
+)
 from tensorgraph.signature import Signature
 from tensorgraph.testbench.fx_roundtrip import FXRoundtripOptimizer
 from tensorgraph.types import Obj
@@ -318,3 +322,82 @@ def test_fx_roundtrip_optimizer_real_lowering():
     assert report.correctness_passed
     assert report.max_tensor_diff < 1e-5
     assert report.num_fx_nodes_after < report.num_fx_nodes_before
+
+
+# -----------------------------------------------------------------------------
+# 7. Parallel Linear Fusion (SwiGLU gate_proj + up_proj)
+# -----------------------------------------------------------------------------
+
+
+def test_optimize_swiglu_parallel_linear_fusion():
+    """Verify Dup ; (gate_proj ⊗ up_proj) fuses into a single wider FusedDualLinear + split."""
+    torch.manual_seed(6)
+
+    class SwiGLUBlock(nn.Module):
+        def __init__(self, dim: int = 32, hidden: int = 64):
+            super().__init__()
+            self.gate_proj = nn.Linear(dim, hidden, bias=True)
+            self.up_proj = nn.Linear(dim, hidden, bias=True)
+            self.down_proj = nn.Linear(hidden, dim, bias=True)
+
+        def forward(self, x):
+            g = self.gate_proj(x)
+            u = self.up_proj(x)
+            return self.down_proj(F.silu(g) * u)
+
+    model = SwiGLUBlock(32, 64).eval()
+    res = optimize_model(model, iters=10)
+
+    assert "FusedDualLinear" in res.ir_after
+
+    x = torch.randn(8, 32)
+    with torch.no_grad():
+        assert torch.allclose(model(x), res.graph_module(x), atol=1e-5)
+
+
+# -----------------------------------------------------------------------------
+# 8. Shape-Aware Linear Attention Associativity: (Q @ K^T) @ V <-> Q @ (K^T @ V)
+# -----------------------------------------------------------------------------
+
+
+def test_optimize_shape_aware_attention_associativity():
+    """Verify E-Graph selects Q @ (K^T @ V) when N >> d and (Q @ K^T) @ V when N << d."""
+    torch.manual_seed(7)
+
+    class LinearAttentionChain(nn.Module):
+        def forward(self, q, k_t, v):
+            # Written naively as quadratic (Q @ K^T) @ V
+            return torch.matmul(torch.matmul(q, k_t), v)
+
+    model = LinearAttentionChain().eval()
+    rules = attention_associativity_rewrites()
+
+    # Case A: Long sequence (N=256, d=16) -> must rewrite to Q @ (K^T @ V)
+    res_long = optimize_model(
+        model,
+        rules=rules,
+        iters=4,
+        cost_fn=make_attention_assoc_cost(seq_len=256, head_dim=16),
+    )
+    assert "(Id[Tensor] ⊗ matmul_2)" in res_long.ir_after
+
+    q = torch.randn(2, 256, 16)
+    k_t = torch.randn(2, 16, 256)
+    v = torch.randn(2, 256, 16)
+    with torch.no_grad():
+        assert torch.allclose(model(q, k_t, v), res_long.graph_module(q, k_t, v), atol=1e-4)
+
+    # Case B: Short sequence (N=8, d=64) -> must keep (Q @ K^T) @ V
+    res_short = optimize_model(
+        model,
+        rules=rules,
+        iters=4,
+        cost_fn=make_attention_assoc_cost(seq_len=8, head_dim=64),
+    )
+    assert "(matmul_2 ⊗ Id[Tensor])" in res_short.ir_after
+
+    q_s = torch.randn(2, 8, 64)
+    k_s = torch.randn(2, 64, 8)
+    v_s = torch.randn(2, 8, 64)
+    with torch.no_grad():
+        assert torch.allclose(model(q_s, k_s, v_s), res_short.graph_module(q_s, k_s, v_s), atol=1e-4)

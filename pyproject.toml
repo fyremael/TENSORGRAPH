@@ -45,6 +45,10 @@ dev = [
 fx = [
     "torch>=2.0",
 ]
+demo = [
+    "torch>=2.0",
+    "rich>=13.0",
+]
 gpu = [
     "torch>=2.0",
     "triton>=3.0; platform_system == 'Linux'",

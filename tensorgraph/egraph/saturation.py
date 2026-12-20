@@ -4,7 +4,7 @@ import inspect
 from collections.abc import Callable, Sequence
 from typing import cast
 
-from ..rewrite.pattern import Pattern, PBox, PIter, PPar, PSeq, ematch_at
+from ..rewrite.pattern import Pattern, PBox, PDup, PIter, PPar, PSeq, PSwap, ematch_at
 from ..rewrite.rule import Rewrite, instantiate_pattern
 from .egraph import EGraph
 from .trace import Trace
@@ -48,6 +48,10 @@ def saturate(
                 head_key = "Par"
             elif isinstance(rewrite.lhs, PIter):
                 head_key = "Iter"
+            elif isinstance(rewrite.lhs, PDup):
+                head_key = "Dup"
+            elif isinstance(rewrite.lhs, PSwap):
+                head_key = "Swap"
 
             target_reps = eclasses_by_head.get(head_key, []) if head_key is not None else representatives
 

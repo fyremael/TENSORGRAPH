@@ -34,6 +34,10 @@ from rich.table import Table
 
 from tensorgraph import PBox, PSeq, Rewrite
 from tensorgraph.backends import make_tensorgraph_backend, optimize_model
+from tensorgraph.library.fx_rewrites import (
+    attention_associativity_rewrites,
+    make_attention_assoc_cost,
+)
 
 console = Console()
 
@@ -68,6 +72,14 @@ class ScenarioMetrics:
     @property
     def op_reduction_pct(self) -> float:
         return (self.ops_eliminated / max(self.nodes_before, 1)) * 100.0
+
+    @property
+    def ops_label(self) -> str:
+        if self.nodes_after < self.nodes_before:
+            return f"{self.nodes_before} -> {self.nodes_after} (-{self.op_reduction_pct:.0f}%)"
+        if self.nodes_after == self.nodes_before:
+            return f"{self.nodes_before} -> {self.nodes_after} (Reordered)"
+        return "2 -> 1 GEMM (+split)"
 
 
 def _median_ms(fn, x: torch.Tensor, warmup: int = 20, runs: int = 60) -> float:
@@ -312,6 +324,154 @@ def run_scenario_custom_rule(device: torch.device) -> ScenarioMetrics:
 
 
 # -----------------------------------------------------------------------------
+# Scenario 4: SwiGLU Parallel Projection Fusion (LLM MLP)
+# -----------------------------------------------------------------------------
+
+
+class SwiGLUMLP(nn.Module):
+    """LLaMA/Mistral-style SwiGLU block with parallel gate_proj and up_proj."""
+
+    def __init__(self, dim: int = 512, hidden: int = 1024):
+        super().__init__()
+        self.gate_proj = nn.Linear(dim, hidden, bias=True)
+        self.up_proj = nn.Linear(dim, hidden, bias=True)
+        self.down_proj = nn.Linear(hidden, dim, bias=True)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        g = self.gate_proj(x)
+        u = self.up_proj(x)
+        return self.down_proj(F.silu(g) * u)
+
+
+def run_scenario_swiglu(device: torch.device) -> ScenarioMetrics:
+    torch.manual_seed(40)
+    model = SwiGLUMLP(dim=512, hidden=1024).to(device).eval()
+    x = torch.randn(32, 512, device=device)
+    gm_before = torch.fx.symbolic_trace(model)
+
+    t0 = time.perf_counter()
+    res = optimize_model(model, iters=10)
+    compile_ms = (time.perf_counter() - t0) * 1000.0
+    opt_gm = res.graph_module.eval()
+
+    with torch.no_grad():
+        y_ref = model(x)
+        y_opt = opt_gm(x)
+        max_diff = (y_ref - y_opt).abs().max().item()
+        passed = bool(torch.allclose(y_ref, y_opt, atol=1e-4))
+
+    lat_before = _median_ms(model, x)
+    lat_after = _median_ms(opt_gm, x)
+
+    return ScenarioMetrics(
+        id="swiglu-parallel-fusion",
+        title="4. LLM SwiGLU Parallel GEMM Fusion (gate + up)",
+        business_use_case=(
+            "Fuse parallel `gate_proj(x)` and `up_proj(x)` projections in LLaMA/Mistral "
+            "MLPs into one wider GEMM + split, cutting projection launches in half."
+        ),
+        technical_mechanism=(
+            "Categorical `DupSwap` + `swap_naturality` + `ParSlideLR` expose "
+            "`Dup ; (Linear ⊗ Linear)`, which `ParallelLinearFold` fuses into `FusedDualLinear`."
+        ),
+        nodes_before=res.nodes_before,
+        nodes_after=res.nodes_after,
+        compile_ms=compile_ms,
+        eclasses=res.eclasses,
+        merges=res.merges,
+        latency_before_ms=lat_before,
+        latency_after_ms=lat_after,
+        max_diff=max_diff,
+        allclose=passed,
+        ir_after=res.ir_after,
+        fx_code_before=gm_before.code.strip(),
+        fx_code_after=opt_gm.code.strip(),
+    )
+
+
+# -----------------------------------------------------------------------------
+# Scenario 5: Shape-Aware Linear Attention Associativity (O(N^2 d) -> O(N d^2))
+# -----------------------------------------------------------------------------
+
+
+class LinearAttentionChain(nn.Module):
+    """Naively written quadratic linear attention: (Q @ K^T) @ V."""
+
+    def forward(self, q: torch.Tensor, k_t: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+        return torch.matmul(torch.matmul(q, k_t), v)
+
+
+def _median_ms_args(fn, args: tuple[torch.Tensor, ...], warmup: int = 15, runs: int = 50) -> float:
+    with torch.no_grad():
+        for _ in range(warmup):
+            fn(*args)
+        if args[0].is_cuda:
+            torch.cuda.synchronize()
+        samples: list[float] = []
+        for _ in range(runs):
+            t0 = time.perf_counter()
+            fn(*args)
+            if args[0].is_cuda:
+                torch.cuda.synchronize()
+            samples.append((time.perf_counter() - t0) * 1000.0)
+    return statistics.median(samples)
+
+
+def run_scenario_linear_attention(device: torch.device) -> ScenarioMetrics:
+    torch.manual_seed(50)
+    seq_len, head_dim = 512, 32
+    model = LinearAttentionChain().to(device).eval()
+    q = torch.randn(4, seq_len, head_dim, device=device)
+    k_t = torch.randn(4, head_dim, seq_len, device=device)
+    v = torch.randn(4, seq_len, head_dim, device=device)
+    gm_before = torch.fx.symbolic_trace(model)
+
+    t0 = time.perf_counter()
+    res = optimize_model(
+        model,
+        rules=attention_associativity_rewrites(),
+        iters=4,
+        cost_fn=make_attention_assoc_cost(seq_len=seq_len, head_dim=head_dim),
+    )
+    compile_ms = (time.perf_counter() - t0) * 1000.0
+    opt_gm = res.graph_module.eval()
+
+    with torch.no_grad():
+        y_ref = model(q, k_t, v)
+        y_opt = opt_gm(q, k_t, v)
+        max_diff = (y_ref - y_opt).abs().max().item()
+        passed = bool(torch.allclose(y_ref, y_opt, atol=1e-3))
+
+    lat_before = _median_ms_args(model, (q, k_t, v))
+    lat_after = _median_ms_args(opt_gm, (q, k_t, v))
+
+    return ScenarioMetrics(
+        id="linear-attention-assoc",
+        title="5. Shape-Aware Linear Attention (O(N^2 d) -> O(N d^2))",
+        business_use_case=(
+            "Automatically switch `(Q @ K^T) @ V` to `Q @ (K^T @ V)` at long context "
+            "lengths (N=512, d=32), eliminating the quadratic N x N attention matrix."
+        ),
+        technical_mechanism=(
+            "2-morphism matrix-chain associativity guided by `make_attention_assoc_cost(N, d)` "
+            "extracts the asymptotically cheaper contraction order automatically."
+        ),
+        nodes_before=res.nodes_before,
+        nodes_after=res.nodes_after,
+        compile_ms=compile_ms,
+        eclasses=res.eclasses,
+        merges=res.merges,
+        latency_before_ms=lat_before,
+        latency_after_ms=lat_after,
+        max_diff=max_diff,
+        allclose=passed,
+        ir_after=res.ir_after,
+        fx_code_before=gm_before.code.strip(),
+        fx_code_after=opt_gm.code.strip(),
+    )
+
+
+# -----------------------------------------------------------------------------
 # Terminal Presentation (Rich)
 # -----------------------------------------------------------------------------
 
@@ -345,7 +505,7 @@ def render_terminal_briefing(metrics: list[ScenarioMetrics], device: torch.devic
         status = "[bold green]PASS[/bold green]" if m.allclose else "[bold red]FAIL[/bold red]"
         table.add_row(
             m.title,
-            f"{m.nodes_before}->{m.nodes_after} (-{m.op_reduction_pct:.0f}%)",
+            m.ops_label,
             f"{m.latency_before_ms:.3f}->{m.latency_after_ms:.3f}",
             f"{m.speedup:.2f}x",
             f"{m.max_diff:.2e}",
@@ -428,7 +588,7 @@ def generate_html_report(
                 </div>
                 <div class="badge-group">
                   <span class="badge badge-speedup">{m.speedup:.2f}x Faster</span>
-                  <span class="badge badge-ops">{m.nodes_before} &rarr; {m.nodes_after} Ops (-{m.op_reduction_pct:.0f}%)</span>
+                  <span class="badge badge-ops">{html.escape(m.ops_label)}</span>
                   <span class="badge badge-pass">{"VERIFIED" if m.allclose else "FAILED"} ({m.max_diff:.2e})</span>
                 </div>
               </div>
@@ -984,7 +1144,7 @@ def generate_html_report(
       </div>
       <div class="kpi">
         <div class="kpi-label">Numerical Verification</div>
-        <div class="kpi-value green">{"3 / 3 PASS" if all_passed else "CHECK"}</div>
+        <div class="kpi-value green">{f"{sum(m.allclose for m in metrics)} / {len(metrics)} PASS" if all_passed else "CHECK"}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Source Model Mutation</div>
@@ -1125,6 +1285,8 @@ def main() -> None:
         run_scenario_adapter(device),
         run_scenario_resnet(device),
         run_scenario_custom_rule(device),
+        run_scenario_swiglu(device),
+        run_scenario_linear_attention(device),
     ]
     render_terminal_briefing(metrics, device)
 

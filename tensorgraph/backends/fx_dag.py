@@ -637,6 +637,20 @@ def lower_to_fx(expr: Expr, ctx: FXContext):
                 node = graph.call_module(target, args=call_args, kwargs=kwargs)
                 return [node]
 
+            if fx_kind == "call_module_split":
+                import torch
+
+                target = attrs["target"]
+                split_sizes = list(attrs["split_sizes"])
+                fused_node = graph.call_module(target, args=call_args, kwargs=kwargs)
+                splits_node = graph.call_function(
+                    torch.split, args=(fused_node, split_sizes), kwargs={"dim": -1}
+                )
+                return [
+                    graph.call_function(operator.getitem, args=(splits_node, idx))
+                    for idx in range(len(split_sizes))
+                ]
+
             if fx_kind == "call_function":
                 fn_key = attrs["fn_key"]
                 fn = ctx.fn_registry[fn_key]

@@ -65,8 +65,14 @@ class Extractor:
 
 
     def __init__(self, eg: EGraph, local_cost=default_cost) -> None:
+        import inspect
+
         self.eg = eg
         self.local_cost = local_cost
+        try:
+            self._cost_takes_eg = len(inspect.signature(local_cost).parameters) >= 2
+        except (TypeError, ValueError):
+            self._cost_takes_eg = False
         self.best_cost: dict[int, int] = {}
         self.best_node: dict[int, ENode] = {}
 
@@ -105,7 +111,8 @@ class Extractor:
                             continue
                         child_costs = 0
 
-                    cand = self.local_cost(en) + child_costs
+                    local = self.local_cost(en, eg) if self._cost_takes_eg else self.local_cost(en)
+                    cand = local + child_costs
 
                     if cand < self.best_cost[r]:
                         self.best_cost[r] = cand

@@ -7,16 +7,18 @@ from ..egraph.egraph import EGraph
 from ..egraph.enode import ENode
 from ..types import ObjVar
 from .pattern import (
+    DataSubst,
     ObjSubst,
     Pattern,
     PBox,
+    PDup,
     PId,
     PIter,
     PPar,
     PSeq,
+    PSwap,
     PVar,
     Subst,
-    DataSubst,
 )
 
 
@@ -93,5 +95,22 @@ def instantiate_pattern(
             count = denv[count] # Should be int
             
         return eg.add_enode(ENode("Iter", (count,), (body,)), (dom, cod))
+
+    if isinstance(pat, PDup):
+        if isinstance(pat.obj, ObjVar):
+            if pat.obj.name not in oenv:
+                raise KeyError(f"Unbound object var {pat.obj.name}")
+            obj = oenv[pat.obj.name]
+        else:
+            obj = pat.obj
+        return eg.add_enode(ENode("Dup", (obj,), ()), (obj, obj @ obj))
+
+    if isinstance(pat, PSwap):
+        left_obj = oenv[pat.left.name] if isinstance(pat.left, ObjVar) else pat.left
+        right_obj = oenv[pat.right.name] if isinstance(pat.right, ObjVar) else pat.right
+        return eg.add_enode(
+            ENode("Swap", (left_obj, right_obj), ()),
+            (left_obj @ right_obj, right_obj @ left_obj),
+        )
 
     raise TypeError(type(pat))

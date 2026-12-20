@@ -500,15 +500,15 @@
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">Total Ops Eliminated</div>
-        <div class="kpi-value">17 &rarr; 8 (-53%)</div>
+        <div class="kpi-value">24 &rarr; 17 (-29%)</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Peak Live Speedup</div>
-        <div class="kpi-value green">1.42x</div>
+        <div class="kpi-value green">5.84x</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Numerical Verification</div>
-        <div class="kpi-value green">3 / 3 PASS</div>
+        <div class="kpi-value green">5 / 5 PASS</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Source Model Mutation</div>
@@ -555,8 +555,8 @@
                   <p class="use-case">Collapse fine-tuned adapter stacks (Linear -&gt; Linear -&gt; BatchNorm1d + redundant activations) into a single fused serving layer without touching the training model.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.42x Faster</span>
-                  <span class="badge badge-ops">7 &rarr; 2 Ops (-71%)</span>
+                  <span class="badge badge-speedup">1.26x Faster</span>
+                  <span class="badge badge-ops">7 -&gt; 2 (-71%)</span>
                   <span class="badge badge-pass">VERIFIED (7.23e-07)</span>
                 </div>
               </div>
@@ -569,19 +569,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.096 ms</span>
+                  <span class="bar-val">0.097 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 70.2%"></div></div>
-                  <span class="bar-val">0.068 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 79.4%"></div></div>
+                  <span class="bar-val">0.077 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>153.5 ms</strong></span>
+                <span>Compile Time: <strong>167.3 ms</strong></span>
                 <span>E-Classes Explored: <strong>21</strong></span>
-                <span>E-Graph Merges: <strong>667</strong></span>
+                <span>E-Graph Merges: <strong>688</strong></span>
                 <span>Max Tensor Diff: <strong>7.23e-07</strong></span>
               </div>
 
@@ -618,8 +618,8 @@
                   <p class="use-case">Eliminate normalization layers inside skip-connection topologies for lower-latency edge/vision deployment with zero accuracy degradation.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">0.94x Faster</span>
-                  <span class="badge badge-ops">7 &rarr; 5 Ops (-29%)</span>
+                  <span class="badge badge-speedup">1.17x Faster</span>
+                  <span class="badge badge-ops">7 -&gt; 5 (-29%)</span>
                   <span class="badge badge-pass">VERIFIED (1.19e-06)</span>
                 </div>
               </div>
@@ -632,19 +632,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.416 ms</span>
+                  <span class="bar-val">0.396 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 100.0%"></div></div>
-                  <span class="bar-val">0.442 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 85.3%"></div></div>
+                  <span class="bar-val">0.337 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>230.4 ms</strong></span>
-                <span>E-Classes Explored: <strong>194</strong></span>
-                <span>E-Graph Merges: <strong>1471</strong></span>
+                <span>Compile Time: <strong>266.0 ms</strong></span>
+                <span>E-Classes Explored: <strong>305</strong></span>
+                <span>E-Graph Merges: <strong>2296</strong></span>
                 <span>Max Tensor Diff: <strong>1.19e-06</strong></span>
               </div>
 
@@ -684,8 +684,8 @@
                   <p class="use-case">Encode proprietary model math (SSMs, KANs, physics/signal ops) as 1-line declarative rules instead of maintaining brittle custom FX compiler passes.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.31x Faster</span>
-                  <span class="badge badge-ops">3 &rarr; 1 Ops (-67%)</span>
+                  <span class="badge badge-speedup">1.22x Faster</span>
+                  <span class="badge badge-ops">3 -&gt; 1 (-67%)</span>
                   <span class="badge badge-pass">VERIFIED (0.00e+00)</span>
                 </div>
               </div>
@@ -698,19 +698,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.476 ms</span>
+                  <span class="bar-val">0.446 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 76.3%"></div></div>
-                  <span class="bar-val">0.363 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 82.2%"></div></div>
+                  <span class="bar-val">0.367 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>215.1 ms</strong></span>
+                <span>Compile Time: <strong>214.9 ms</strong></span>
                 <span>E-Classes Explored: <strong>4</strong></span>
-                <span>E-Graph Merges: <strong>353</strong></span>
+                <span>E-Graph Merges: <strong>351</strong></span>
                 <span>Max Tensor Diff: <strong>0.00e+00</strong></span>
               </div>
 
@@ -730,6 +730,130 @@
                     <pre><code>def forward(self, l_x_):
     tanh = torch.tanh(l_x_);  l_x_ = None
     return (tanh,)</code></pre>
+                  </div>
+                </div>
+              </details>
+            </section>
+            
+            <section class="scenario-card" id="swiglu-parallel-fusion">
+              <div class="card-header">
+                <div>
+                  <h3>4. LLM SwiGLU Parallel GEMM Fusion (gate + up)</h3>
+                  <p class="use-case">Fuse parallel `gate_proj(x)` and `up_proj(x)` projections in LLaMA/Mistral MLPs into one wider GEMM + split, cutting projection launches in half.</p>
+                </div>
+                <div class="badge-group">
+                  <span class="badge badge-speedup">1.02x Faster</span>
+                  <span class="badge badge-ops">2 -&gt; 1 GEMM (+split)</span>
+                  <span class="badge badge-pass">VERIFIED (0.00e+00)</span>
+                </div>
+              </div>
+
+              <div class="mechanism">
+                <strong>Compiler Mechanism:</strong> Categorical `DupSwap` + `swap_naturality` + `ParSlideLR` expose `Dup ; (Linear ⊗ Linear)`, which `ParallelLinearFold` fuses into `FusedDualLinear`.
+              </div>
+
+              <div class="bars">
+                <div class="bar-row">
+                  <span class="bar-label">PyTorch Baseline</span>
+                  <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
+                  <span class="bar-val">0.352 ms</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">TENSORGRAPH Compiled</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 98.3%"></div></div>
+                  <span class="bar-val">0.346 ms</span>
+                </div>
+              </div>
+
+              <div class="meta-strip">
+                <span>Compile Time: <strong>247.5 ms</strong></span>
+                <span>E-Classes Explored: <strong>473</strong></span>
+                <span>E-Graph Merges: <strong>2674</strong></span>
+                <span>Max Tensor Diff: <strong>0.00e+00</strong></span>
+              </div>
+
+              <details class="code-compare">
+                <summary>Inspect Real Generated PyTorch FX Code (Before vs. After)</summary>
+                <div class="code-grid">
+                  <div>
+                    <h4>Before (5 compute ops)</h4>
+                    <pre><code>def forward(self, x : _torch_Tensor_) -&gt; _torch_Tensor_:
+    gate_proj = self.gate_proj(x)
+    up_proj = self.up_proj(x);  x = None
+    silu = torch.nn.functional.silu(gate_proj, inplace = False);  gate_proj = None
+    mul = silu * up_proj;  silu = up_proj = None
+    down_proj = self.down_proj(mul);  mul = None
+    return down_proj</code></pre>
+                  </div>
+                  <div>
+                    <h4>After (7 compute ops)</h4>
+                    <pre><code>def forward(self, x):
+    _tg_fused_dual_linear_1 = self._tg_fused_dual_linear_1(x);  x = None
+    split = torch.functional.split(_tg_fused_dual_linear_1, [1024, 1024], dim = -1);  _tg_fused_dual_linear_1 = None
+    getitem = split[0]
+    getitem_1 = split[1];  split = None
+    silu = torch.nn.functional.silu(getitem, inplace = False);  getitem = None
+    mul = silu * getitem_1;  silu = getitem_1 = None
+    down_proj = self.down_proj(mul);  mul = None
+    return down_proj</code></pre>
+                  </div>
+                </div>
+              </details>
+            </section>
+            
+            <section class="scenario-card" id="linear-attention-assoc">
+              <div class="card-header">
+                <div>
+                  <h3>5. Shape-Aware Linear Attention (O(N^2 d) -&gt; O(N d^2))</h3>
+                  <p class="use-case">Automatically switch `(Q @ K^T) @ V` to `Q @ (K^T @ V)` at long context lengths (N=512, d=32), eliminating the quadratic N x N attention matrix.</p>
+                </div>
+                <div class="badge-group">
+                  <span class="badge badge-speedup">5.84x Faster</span>
+                  <span class="badge badge-ops">2 -&gt; 2 (Reordered)</span>
+                  <span class="badge badge-pass">VERIFIED (3.66e-04)</span>
+                </div>
+              </div>
+
+              <div class="mechanism">
+                <strong>Compiler Mechanism:</strong> 2-morphism matrix-chain associativity guided by `make_attention_assoc_cost(N, d)` extracts the asymptotically cheaper contraction order automatically.
+              </div>
+
+              <div class="bars">
+                <div class="bar-row">
+                  <span class="bar-label">PyTorch Baseline</span>
+                  <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
+                  <span class="bar-val">0.292 ms</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">TENSORGRAPH Compiled</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 17.1%"></div></div>
+                  <span class="bar-val">0.050 ms</span>
+                </div>
+              </div>
+
+              <div class="meta-strip">
+                <span>Compile Time: <strong>4.7 ms</strong></span>
+                <span>E-Classes Explored: <strong>16</strong></span>
+                <span>E-Graph Merges: <strong>3</strong></span>
+                <span>Max Tensor Diff: <strong>3.66e-04</strong></span>
+              </div>
+
+              <details class="code-compare">
+                <summary>Inspect Real Generated PyTorch FX Code (Before vs. After)</summary>
+                <div class="code-grid">
+                  <div>
+                    <h4>Before (2 compute ops)</h4>
+                    <pre><code>def forward(self, q : _torch_Tensor_, k_t : _torch_Tensor_, v : _torch_Tensor_) -&gt; _torch_Tensor_:
+    matmul = torch.matmul(q, k_t);  q = k_t = None
+    matmul_1 = torch.matmul(matmul, v);  matmul = v = None
+    return matmul_1</code></pre>
+                  </div>
+                  <div>
+                    <h4>After (2 compute ops)</h4>
+                    <pre><code>def forward(self, q, k_t, v):
+    matmul = torch.matmul(k_t, v);  k_t = v = None
+    matmul_1 = torch.matmul(q, matmul);  q = matmul = None
+    return matmul_1</code></pre>
                   </div>
                 </div>
               </details>

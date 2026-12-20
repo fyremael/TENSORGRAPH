@@ -7,6 +7,7 @@ The repository is in an evidence-recovery phase. It contains a useful compiler c
 See:
 
 - [STATUS.md](STATUS.md) for the machine-oriented capability ledger.
+- [docs/EXPLAINER.md](docs/EXPLAINER.md) for the progressive ELI5 → Executive → Engineer explainer and real-world applications.
 - [docs/SEMANTICS.md](docs/SEMANTICS.md) for the categorical and effect assumptions.
 - [docs/EVIDENCE_POLICY.md](docs/EVIDENCE_POLICY.md) for benchmark and audit admission rules.
 
@@ -63,6 +64,30 @@ saturate(egraph, [rule], iters=4)
 extractor = Extractor(egraph)
 extractor.solve(root)
 best = extractor.extract(root)
+```
+
+## General FX Round-Trip & `torch.compile` Backend
+
+For general DAG-structured PyTorch modules (chains, residual skip connections, SwiGLU/QKV parallel projections, and linear-attention chains), TENSORGRAPH closes the full `FX → String Diagram → E-Graph → FX` round-trip with exact parameter folding and `torch.allclose` verification:
+
+```python
+import torch
+from tensorgraph.backends import optimize_model, make_tensorgraph_backend
+
+# Ahead-of-time algebraic & weight folding (Linear+Linear, Conv2d+BN2d, parallel SwiGLU Linear)
+result = optimize_model(model, iters=10)
+opt_gm = result.graph_module  # Runnable, verified torch.fx.GraphModule
+
+# Or plug custom declarative rewrite rules into PyTorch's native torch.compile
+compiled = torch.compile(model, backend=make_tensorgraph_backend())
+```
+
+Run the verified end-to-end test suite and live demos:
+
+```bash
+pytest tests/test_fx_roundtrip_e2e.py -v
+python examples/fx_roundtrip_exemplar.py
+python examples/executive_stakeholder_demo.py
 ```
 
 ## Verified vertical slice
