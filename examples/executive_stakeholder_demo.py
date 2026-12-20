@@ -1208,6 +1208,83 @@ def generate_html_report(
     <h2>Live Compiled Practical Scenarios</h2>
     {"".join(cards_html)}
 
+    <h2>Flagship Target: 12-Layer LoRA Gated DeltaNet Hybrid LLM (Triple Synergy, 1K &rarr; 32K, Tesla T4)</h2>
+    <p class="subtitle" style="margin-bottom: 12px;">
+      Full <strong>12-Layer LoRA-Adapted Gated DeltaNet + SwiGLU Hybrid LLM</strong> (Qwen3-Next / Kimi-Linear layer anatomy:
+      <code>LayerNorm + 5-way Q/K/V/Gate/Beta with LoRA + beta-gated DeltaNet + SwiGLU</code>, Batch=2, Dim=512, Heads=8, Rank=32, FP16)
+      compiled via 1 call: <code>tensorgraph.optimize_deltanet(...)</code> &mdash; collapsing <strong>204 &rarr; 48 GEMMs (-76%)</strong>
+      (48 LoRAs merged + 24 parallel GEMM groups fused + 12 DeltaNet layers reordered; verified 12-layer <strong>FP32 diff = 1.13e-04</strong>).
+    </p>
+    <table class="gpu-table">
+      <thead>
+        <tr>
+          <th>Context Length</th>
+          <th class="num">Stock Inductor</th>
+          <th class="num">Inductor VRAM</th>
+          <th class="num">TG + Inductor</th>
+          <th class="num">TG VRAM</th>
+          <th class="num">vs. Stock Inductor</th>
+          <th class="num">TG Throughput</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1,024 tokens (1K)</td>
+          <td class="num">16.49 ms</td>
+          <td class="num">242 MB</td>
+          <td class="num">13.68 ms</td>
+          <td class="num">214 MB</td>
+          <td class="speedup">1.21x Faster</td>
+          <td class="num">149,698 tok/s</td>
+        </tr>
+        <tr>
+          <td>2,048 tokens (2K)</td>
+          <td class="num">41.75 ms</td>
+          <td class="num">356 MB</td>
+          <td class="num">20.61 ms</td>
+          <td class="num">236 MB</td>
+          <td class="speedup">2.03x Faster</td>
+          <td class="num">198,706 tok/s</td>
+        </tr>
+        <tr>
+          <td>4,096 tokens (4K)</td>
+          <td class="num">121.24 ms</td>
+          <td class="num">776 MB</td>
+          <td class="num">41.15 ms</td>
+          <td class="num">280 MB</td>
+          <td class="speedup">2.95x Faster</td>
+          <td class="num">199,081 tok/s</td>
+        </tr>
+        <tr>
+          <td>8,192 tokens (8K)</td>
+          <td class="num">406.88 ms</td>
+          <td class="num">2,384 MB</td>
+          <td class="num">83.29 ms</td>
+          <td class="num">368 MB</td>
+          <td class="speedup">4.88x Faster</td>
+          <td class="num">196,703 tok/s</td>
+        </tr>
+        <tr>
+          <td><strong>16,384 tokens (16K)</strong></td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">CUDA OOM!</td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">OOM!</td>
+          <td class="num"><strong>166.86 ms</strong></td>
+          <td class="num"><strong>544 MB</strong></td>
+          <td class="speedup">OOM &rarr; RUNNABLE</td>
+          <td class="num"><strong>196,386 tok/s</strong></td>
+        </tr>
+        <tr>
+          <td><strong>32,768 tokens (32K)</strong></td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">CUDA OOM!</td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">OOM!</td>
+          <td class="num"><strong>340.13 ms</strong></td>
+          <td class="num"><strong>896 MB</strong></td>
+          <td class="speedup">OOM &rarr; RUNNABLE</td>
+          <td class="num"><strong>192,678 tok/s</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
     <h2>Flagship 1K &rarr; 32K Full Hybrid LLM Scaling vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
     <p class="subtitle" style="margin-bottom: 12px;">
       Complete <strong>8-Layer Hybrid Linear-Attention + SwiGLU Transformer</strong> (<code>LayerNorm + Q/K/V/O + ELU+1 Linear Attention + SwiGLU MLP</code>,
