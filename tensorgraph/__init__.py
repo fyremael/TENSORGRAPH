@@ -5,9 +5,10 @@ from .backends import optimize
 from .egraph import EGraph, ENode, Trace, TraceEntry, UnionFind
 from .egraph.extract import Extractor, make_host_aware_cost_function
 from .egraph.saturation import saturate
-from .hardware import HardwareCapabilities, get_hardware_capabilities
 from .engine import HybridEngine
+from .hardware import HardwareCapabilities, get_hardware_capabilities
 from .ir import Box, Expr, Id, Par, Seq, infer_type, normalize, pretty
+from .library.deltanet_rewrites import optimize_deltanet
 from .rewrite import (
     Pattern,
     PBox,
@@ -57,5 +58,6 @@ __all__ = [
     "get_hardware_capabilities",
     "HybridEngine",
     "optimize",
+    "optimize_deltanet",
 ]
 
