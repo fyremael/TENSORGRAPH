@@ -502,6 +502,31 @@ def generate_html_report(
       --font-mono: 'JetBrains Mono', 'Consolas', monospace;
       --font-body: 'Space Mono', 'Consolas', monospace;
       --radius: 2px;
+      --grid-line: rgba(255, 255, 255, 0.025);
+      --vignette: rgba(0, 0, 0, 0.72);
+      --hero-bg: linear-gradient(180deg, rgba(20, 23, 26, 0.95) 0%, rgba(10, 10, 10, 0.98) 100%);
+      --h1-grad: linear-gradient(180deg, #ffffff 0%, #9a9a9a 100%);
+      --divider-dash: #222222;
+      --scanline-opacity: 0.16;
+    }}
+    [data-theme="light"] {{
+      --c-void: #f3f5f8;
+      --c-black: #ffffff;
+      --c-gunmetal: #e9edf2;
+      --c-steel: #c5ccd6;
+      --c-silver: #475569;
+      --c-chrome: #1e293b;
+      --c-white: #090d16;
+      --c-cyan: #007791;
+      --c-amber: #b45309;
+      --c-success: #047857;
+      --c-error: #dc2626;
+      --grid-line: rgba(0, 119, 145, 0.065);
+      --vignette: rgba(15, 23, 42, 0.06);
+      --hero-bg: linear-gradient(180deg, #ffffff 0%, #eef2f6 100%);
+      --h1-grad: linear-gradient(180deg, #090d16 0%, #475569 100%);
+      --divider-dash: #d6dde6;
+      --scanline-opacity: 0;
     }}
     * {{ box-sizing: border-box; }}
     ::selection {{ background: var(--c-cyan); color: var(--c-void); }}
@@ -522,9 +547,9 @@ def generate_html_report(
       position: fixed;
       inset: 0;
       background-image:
-        radial-gradient(circle at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.72) 100%),
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        radial-gradient(circle at 50% 35%, transparent 55%, var(--vignette) 100%),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
       background-size: 100% 100%, 48px 48px, 48px 48px;
       pointer-events: none;
       z-index: -1;
@@ -538,7 +563,7 @@ def generate_html_report(
       background-size: 100% 4px;
       pointer-events: none;
       z-index: 9999;
-      opacity: 0.16;
+      opacity: var(--scanline-opacity);
     }}
     .top-bar {{
       max-width: 1120px;
@@ -563,6 +588,25 @@ def generate_html_report(
       letter-spacing: 0.18em;
     }}
     .brand-sub {{ color: var(--c-silver); }}
+    .top-controls {{ display: inline-flex; align-items: center; gap: 10px; }}
+    .theme-toggle {{
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--c-cyan);
+      background: var(--c-black);
+      border: 1px solid var(--c-cyan);
+      border-radius: var(--radius);
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }}
+    .theme-toggle:hover {{
+      background: var(--c-cyan);
+      color: var(--c-black);
+    }}
     .sys-status {{
       display: inline-flex;
       align-items: center;
@@ -584,7 +628,7 @@ def generate_html_report(
     header.hero {{
       border: 1px solid var(--c-steel);
       border-top: 2px solid var(--c-cyan);
-      background: linear-gradient(180deg, rgba(20, 23, 26, 0.95) 0%, rgba(10, 10, 10, 0.98) 100%);
+      background: var(--hero-bg);
       border-radius: var(--radius);
       padding: 28px 32px;
       margin-bottom: 24px;
@@ -604,7 +648,7 @@ def generate_html_report(
       font-size: 28px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #ffffff 0%, #9a9a9a 100%);
+      background: var(--h1-grad);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -732,7 +776,7 @@ def generate_html_report(
       color: var(--c-silver);
       margin-top: 12px;
       padding-top: 10px;
-      border-top: 1px dashed #222;
+      border-top: 1px dashed var(--divider-dash);
     }}
     .meta-strip strong {{ color: var(--c-white); }}
     details.code-compare {{ margin-top: 14px; }}
@@ -885,7 +929,7 @@ def generate_html_report(
       font-weight: 700;
       margin-top: auto;
       padding-top: 8px;
-      border-top: 1px dashed #222;
+      border-top: 1px dashed var(--divider-dash);
     }}
     footer {{
       margin-top: 40px;
@@ -910,9 +954,12 @@ def generate_html_report(
       <span class="brand-mark">GRAND CHALLENGE LABS</span>
       <span class="brand-sub">// FRONTIER ENGINEERING</span>
     </div>
-    <div class="sys-status">
-      <span class="status-dot"></span>
-      SYS.STATUS: OPERATIONAL
+    <div class="top-controls">
+      <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">MODE: LIGHT</button>
+      <div class="sys-status">
+        <span class="status-dot"></span>
+        SYS.STATUS: OPERATIONAL
+      </div>
     </div>
   </div>
   <div class="container">
@@ -1051,6 +1098,18 @@ def generate_html_report(
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       btn.classList.add('active');
+    }}
+    function toggleTheme() {{
+      const root = document.documentElement;
+      const isLight = root.getAttribute('data-theme') === 'light';
+      const btn = document.getElementById('theme-toggle');
+      if (isLight) {{
+        root.removeAttribute('data-theme');
+        btn.textContent = 'MODE: LIGHT';
+      }} else {{
+        root.setAttribute('data-theme', 'light');
+        btn.textContent = 'MODE: DARK';
+      }}
     }}
   </script>
 </body>
