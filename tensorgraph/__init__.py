@@ -1,6 +1,7 @@
 """TENSORGRAPH: a typed diagram rewriting compiler with 2D semantics."""
 
 from .adjunction import Adjunction
+from .backends import optimize
 from .egraph import EGraph, ENode, Trace, TraceEntry, UnionFind
 from .egraph.extract import Extractor, make_host_aware_cost_function
 from .egraph.saturation import saturate
@@ -55,5 +56,6 @@ __all__ = [
     "HardwareCapabilities",
     "get_hardware_capabilities",
     "HybridEngine",
+    "optimize",
 ]
 

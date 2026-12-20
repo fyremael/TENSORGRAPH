@@ -600,29 +600,34 @@ def attention_associativity_rewrites(tensor_obj: Obj | None = None) -> list[Rewr
     """2-morphism associativity rules for matrix-chain / linear-attention contraction:
         (Q @ K^T) @ V  <==>  Q @ (K^T @ V)
 
-    Supports both canonical `(matmul_2 ⊗ Id) ; matmul_2` diagrams and the
-    right-routed form emitted by `FrontierLifter` for `(q @ k_t) @ v`.
+    Supports both `torch.matmul` (`matmul_2`) and `torch.bmm` (`bmm_2`) in both
+    canonical `(op ⊗ Id) ; op` form and the right-routed form emitted by `FrontierLifter`.
     """
     T = tensor_obj or Obj("Tensor")
-    left_routed = PSeq(
-        PPar(PId(T), PSwap(T, T)),
-        PSeq(
-            PPar(PSwap(T, T), PId(T)),
+    rules: list[Rewrite] = []
+    for op_name in ("matmul_2", "bmm_2"):
+        left_routed = PSeq(
+            PPar(PId(T), PSwap(T, T)),
             PSeq(
-                PPar(PId(T), PBox("matmul_2")),
-                PSeq(PSwap(T, T), PBox("matmul_2")),
+                PPar(PSwap(T, T), PId(T)),
+                PSeq(
+                    PPar(PId(T), PBox(op_name)),
+                    PSeq(PSwap(T, T), PBox(op_name)),
+                ),
             ),
-        ),
-    )
-    right_assoc = PSeq(PPar(PId(T), PBox("matmul_2")), PBox("matmul_2"))
-    left_canonical = PSeq(PPar(PBox("matmul_2"), PId(T)), PBox("matmul_2"))
+        )
+        right_assoc = PSeq(PPar(PId(T), PBox(op_name)), PBox(op_name))
+        left_canonical = PSeq(PPar(PBox(op_name), PId(T)), PBox(op_name))
 
-    return [
-        Rewrite(name="MatmulAssocR", lhs=left_canonical, rhs=right_assoc),
-        Rewrite(name="MatmulAssocL", lhs=right_assoc, rhs=left_canonical),
-        Rewrite(name="MatmulRoutedAssocR", lhs=left_routed, rhs=right_assoc),
-        Rewrite(name="MatmulRoutedAssocL", lhs=right_assoc, rhs=left_routed),
-    ]
+        rules.extend(
+            [
+                Rewrite(name=f"{op_name}_AssocR", lhs=left_canonical, rhs=right_assoc),
+                Rewrite(name=f"{op_name}_AssocL", lhs=right_assoc, rhs=left_canonical),
+                Rewrite(name=f"{op_name}_RoutedAssocR", lhs=left_routed, rhs=right_assoc),
+                Rewrite(name=f"{op_name}_RoutedAssocL", lhs=right_assoc, rhs=left_routed),
+            ]
+        )
+    return rules
 
 
 def make_attention_assoc_cost(seq_len: int, head_dim: int):
@@ -634,20 +639,21 @@ def make_attention_assoc_cost(seq_len: int, head_dim: int):
     """
     left_flops = seq_len * seq_len * head_dim
     right_flops = seq_len * head_dim * head_dim
+    mm_ops = {"matmul_2", "bmm_2"}
 
     def cost_fn(en: ENode, eg: EGraph) -> int:
         if en.tag == "Seq" and len(en.children) == 2:
             c0 = eg.uf.find(en.children[0])
             c1 = eg.uf.find(en.children[1])
-            c1_is_mm = any(n.tag == "Box" and n.data[0] == "matmul_2" for n in eg.nodes.get(c1, ()))
+            c1_is_mm = any(n.tag == "Box" and n.data[0] in mm_ops for n in eg.nodes.get(c1, ()))
             if c1_is_mm:
                 for p in eg.nodes.get(c0, ()):
                     if p.tag == "Par" and len(p.children) == 2:
                         p0, p1 = eg.uf.find(p.children[0]), eg.uf.find(p.children[1])
-                        p0_mm = any(n.tag == "Box" and n.data[0] == "matmul_2" for n in eg.nodes.get(p0, ()))
+                        p0_mm = any(n.tag == "Box" and n.data[0] in mm_ops for n in eg.nodes.get(p0, ()))
                         p1_id = any(n.tag == "Id" for n in eg.nodes.get(p1, ()))
                         p0_id = any(n.tag == "Id" for n in eg.nodes.get(p0, ()))
-                        p1_mm = any(n.tag == "Box" and n.data[0] == "matmul_2" for n in eg.nodes.get(p1, ()))
+                        p1_mm = any(n.tag == "Box" and n.data[0] in mm_ops for n in eg.nodes.get(p1, ()))
                         if p0_mm and p1_id:
                             return left_flops
                         if p0_id and p1_mm:

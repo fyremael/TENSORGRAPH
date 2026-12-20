@@ -11,6 +11,7 @@ from .fx_dag import (
 from .torch_compile import (
     OptimizationResult,
     make_tensorgraph_backend,
+    optimize,
     optimize_fx_module,
     optimize_model,
     optimize_module_blocks,
@@ -25,6 +26,7 @@ __all__ = [
     "lower_to_fx",
     "OptimizationResult",
     "optimize_fx_module",
+    "optimize",
     "optimize_model",
     "optimize_module_blocks",
     "make_tensorgraph_backend",

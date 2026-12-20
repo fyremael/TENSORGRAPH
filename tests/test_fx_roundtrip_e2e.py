@@ -469,3 +469,79 @@ def test_optimize_module_blocks_multilayer_lora():
     x = torch.randn(4, 32)
     with torch.no_grad():
         assert torch.allclose(model(x), opt_model(x), atol=1e-4)
+
+
+# -----------------------------------------------------------------------------
+# 10. One-Line `tensorgraph.optimize()` API (Auto Shape Inference + Verify)
+# -----------------------------------------------------------------------------
+
+
+def test_one_line_optimize_bmm_auto_shape_inference():
+    """Verify tensorgraph.optimize() auto-infers (seq_len, head_dim) and rewrites bmm."""
+    import tensorgraph
+
+    torch.manual_seed(10)
+
+    class BMMLinearAttn(nn.Module):
+        def forward(self, q, k_t, v):
+            return torch.bmm(torch.bmm(q, k_t), v)
+
+    model = BMMLinearAttn().eval()
+    q = torch.randn(2, 256, 16)
+    k_t = torch.randn(2, 16, 256)
+    v = torch.randn(2, 256, 16)
+
+    opt = tensorgraph.optimize(model, example_inputs=(q, k_t, v), verify=True, atol=1e-3)
+    assert opt.tg_report["seq_len"] == 256
+    assert opt.tg_report["head_dim"] == 16
+    assert opt.tg_report["max_diff"] < 1e-3
+
+
+def test_one_line_optimize_hybrid_llm_blocks():
+    """Verify tensorgraph.optimize() optimizes both LinearAttnKernel and LoRALinear in one call."""
+    import tensorgraph
+
+    torch.manual_seed(11)
+
+    class LinearAttnKernel(nn.Module):
+        def forward(self, q, k_t, v):
+            return torch.matmul(torch.matmul(q, k_t), v)
+
+    class LoRALinear(nn.Module):
+        def __init__(self, dim: int = 32, rank: int = 8):
+            super().__init__()
+            self.base = nn.Linear(dim, dim, bias=True)
+            self.lora_down = nn.Linear(dim, rank, bias=False)
+            self.lora_up = nn.Linear(rank, dim, bias=False)
+
+        def forward(self, x):
+            return self.base(x) + self.lora_up(self.lora_down(x))
+
+    class HybridBlock(nn.Module):
+        def __init__(self, dim: int = 32, rank: int = 8):
+            super().__init__()
+            self.q_proj = LoRALinear(dim, rank)
+            self.k_proj = LoRALinear(dim, rank)
+            self.v_proj = LoRALinear(dim, rank)
+            self.attn = LinearAttnKernel()
+
+        def forward(self, x):
+            q = F.elu(self.q_proj(x)) + 1.0
+            k = F.elu(self.k_proj(x)) + 1.0
+            v = self.v_proj(x)
+            return x + self.attn(q, k.transpose(-2, -1), v) * 0.01
+
+    model = HybridBlock(dim=32, rank=8).eval()
+    x = torch.randn(2, 128, 32)
+
+    opt = tensorgraph.optimize(
+        model,
+        example_inputs=x,
+        block_types=(LinearAttnKernel, LoRALinear),
+        verify=True,
+        atol=1e-3,
+    )
+    # 3 LoRAs (12 -> 3 ops) + 1 LinearAttnKernel (2 -> 2 reordered) = 14 -> 5 ops
+    assert opt.tg_report["nodes_before"] == 14
+    assert opt.tg_report["nodes_after"] == 5
+    assert opt.tg_report["max_diff"] < 1e-3

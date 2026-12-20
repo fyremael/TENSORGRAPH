@@ -20,7 +20,11 @@ from ..egraph import EGraph
 from ..egraph.extract import Extractor, default_cost
 from ..egraph.saturation import saturate
 from ..ir import Expr, normalize, pretty
-from ..library.fx_rewrites import default_fx_rewrites
+from ..library.fx_rewrites import (
+    attention_associativity_rewrites,
+    default_fx_rewrites,
+    make_attention_assoc_cost,
+)
 from ..rewrite.rule import Rewrite
 from ..signature import Signature
 from ..types import Obj
@@ -178,6 +182,117 @@ def optimize_module_blocks(
 
     _replace_recursive(opt_model)
     return opt_model, results
+
+
+def _infer_seq_and_dim(example_inputs: Any) -> tuple[int, int] | None:
+    """Infer (seq_len, head_dim) from example tensor inputs when present."""
+    tensors = example_inputs if isinstance(example_inputs, (tuple, list)) else (example_inputs,)
+    for t in tensors:
+        if hasattr(t, "shape") and len(t.shape) >= 3:
+            return int(t.shape[-2]), int(t.shape[-1])
+    return None
+
+
+def optimize(
+    model,
+    example_inputs: Any = None,
+    *,
+    block_types: tuple[type, ...] | None = None,
+    extra_rules: Sequence[Rewrite] = (),
+    rules: Sequence[Rewrite] | None = None,
+    iters: int = 10,
+    max_applications: int = 500,
+    max_nodes: int = 1_500,
+    cost_fn: Callable[..., int] | None = None,
+    seq_len: int | None = None,
+    head_dim: int | None = None,
+    verify: bool = True,
+    atol: float = 1e-3,
+    rtol: float = 1e-2,
+    compile_inductor: bool = False,
+):
+    """One-line entry point to algebraically optimize a PyTorch `nn.Module`.
+
+    Automatically infers `(seq_len, head_dim)` from `example_inputs` to enable
+    shape-aware linear-attention associativity (`(Q @ K^T) @ V <-> Q @ (K^T @ V)`),
+    applies parameter folding (`Linear+Linear`, `LoRA` residual merging, `Conv2d+BN2d`,
+    parallel SwiGLU/QKV `Linear` fusion), verifies numerical parity via `torch.allclose`,
+    and optionally chains `torch.compile(..., mode="default")` (Inductor).
+    """
+    import time
+    import torch
+
+    inferred = _infer_seq_and_dim(example_inputs) if example_inputs is not None else None
+    eff_seq = seq_len if seq_len is not None else (inferred[0] if inferred else None)
+    eff_dim = head_dim if head_dim is not None else (inferred[1] if inferred else None)
+
+    active_extra = list(extra_rules)
+    eff_cost = cost_fn
+    if eff_seq is not None and eff_dim is not None:
+        if rules is None:
+            active_extra.extend(attention_associativity_rewrites())
+        if eff_cost is None:
+            eff_cost = make_attention_assoc_cost(seq_len=eff_seq, head_dim=eff_dim)
+
+    t0 = time.perf_counter()
+    if block_types is not None:
+        opt_model, results = optimize_module_blocks(
+            model,
+            block_types=block_types,
+            extra_rules=active_extra,
+            rules=rules,
+            iters=iters,
+            max_applications=max_applications,
+            max_nodes=max_nodes,
+            cost_fn=eff_cost,
+        )
+        nodes_before = sum(r.nodes_before for r in results)
+        nodes_after = sum(r.nodes_after for r in results)
+    else:
+        res = optimize_model(
+            model,
+            extra_rules=active_extra,
+            rules=rules,
+            iters=iters,
+            max_applications=max_applications,
+            max_nodes=max_nodes,
+            cost_fn=eff_cost,
+        )
+        opt_model = res.graph_module
+        results = [res]
+        nodes_before = res.nodes_before
+        nodes_after = res.nodes_after
+    compile_ms = (time.perf_counter() - t0) * 1000.0
+
+    max_diff: float | None = None
+    if verify and example_inputs is not None:
+        args = example_inputs if isinstance(example_inputs, (tuple, list)) else (example_inputs,)
+        with torch.no_grad():
+            y_ref = model(*args)
+            y_opt = opt_model(*args)
+            if isinstance(y_ref, torch.Tensor) and isinstance(y_opt, torch.Tensor):
+                max_diff = float((y_ref - y_opt).abs().max().item())
+                if not torch.allclose(y_ref, y_opt, atol=atol, rtol=rtol):
+                    raise AssertionError(
+                        f"TENSORGRAPH numerical verification failed: max_diff={max_diff:.3e} "
+                        f"(atol={atol}, rtol={rtol})"
+                    )
+
+    opt_model.tg_report = {
+        "nodes_before": nodes_before,
+        "nodes_after": nodes_after,
+        "blocks_optimized": len(results),
+        "compile_ms": compile_ms,
+        "max_diff": max_diff,
+        "seq_len": eff_seq,
+        "head_dim": eff_dim,
+    }
+
+    if compile_inductor:
+        compiled = torch.compile(opt_model, mode="default")
+        return compiled
+
+    return opt_model
 
 
 def make_tensorgraph_backend(
