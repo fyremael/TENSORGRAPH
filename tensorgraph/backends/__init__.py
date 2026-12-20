@@ -13,6 +13,7 @@ from .torch_compile import (
     make_tensorgraph_backend,
     optimize_fx_module,
     optimize_model,
+    optimize_module_blocks,
 )
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "OptimizationResult",
     "optimize_fx_module",
     "optimize_model",
+    "optimize_module_blocks",
     "make_tensorgraph_backend",
 ]

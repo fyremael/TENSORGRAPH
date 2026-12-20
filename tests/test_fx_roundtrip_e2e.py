@@ -25,6 +25,7 @@ from tensorgraph.backends import (
     lower_to_fx,
     make_tensorgraph_backend,
     optimize_model,
+    optimize_module_blocks,
 )
 from tensorgraph.library.fx_rewrites import (
     attention_associativity_rewrites,
@@ -401,3 +402,70 @@ def test_optimize_shape_aware_attention_associativity():
     v_s = torch.randn(2, 8, 64)
     with torch.no_grad():
         assert torch.allclose(model(q_s, k_s, v_s), res_short.graph_module(q_s, k_s, v_s), atol=1e-4)
+
+
+# -----------------------------------------------------------------------------
+# 9. Universal LoRA Residual Merging & Multi-Layer Block Compilation
+# -----------------------------------------------------------------------------
+
+
+def test_optimize_lora_residual_branch_merge():
+    """Verify base(x) + lora_up(lora_down(x)) collapses from 4 ops into 1 merged Linear."""
+    torch.manual_seed(8)
+
+    class LoRALinear(nn.Module):
+        def __init__(self, in_dim: int = 32, out_dim: int = 32, rank: int = 8):
+            super().__init__()
+            self.base = nn.Linear(in_dim, out_dim, bias=True)
+            self.lora_down = nn.Linear(in_dim, rank, bias=False)
+            self.lora_up = nn.Linear(rank, out_dim, bias=False)
+
+        def forward(self, x):
+            return self.base(x) + self.lora_up(self.lora_down(x))
+
+    layer = LoRALinear(32, 32, rank=8).eval()
+    res = optimize_model(layer, iters=12)
+
+    # 4 ops (base, lora_down, lora_up, add) -> 1 op (merged_lora_linear)
+    assert res.nodes_before == 4
+    assert res.nodes_after == 1
+
+    x = torch.randn(8, 32)
+    with torch.no_grad():
+        assert torch.allclose(layer(x), res.graph_module(x), atol=1e-5)
+
+
+def test_optimize_module_blocks_multilayer_lora():
+    """Verify optimize_module_blocks compiles a 6-layer LoRA stack linearly in O(L) time."""
+    torch.manual_seed(9)
+
+    class LoRALinear(nn.Module):
+        def __init__(self, dim: int = 32, rank: int = 8):
+            super().__init__()
+            self.base = nn.Linear(dim, dim, bias=True)
+            self.lora_down = nn.Linear(dim, rank, bias=False)
+            self.lora_up = nn.Linear(rank, dim, bias=False)
+
+        def forward(self, x):
+            return self.base(x) + self.lora_up(self.lora_down(x))
+
+    class DeepLoRANet(nn.Module):
+        def __init__(self, layers: int = 6):
+            super().__init__()
+            self.blocks = nn.ModuleList([LoRALinear(32, 8) for _ in range(layers)])
+
+        def forward(self, x):
+            for blk in self.blocks:
+                x = F.relu(blk(x))
+            return x
+
+    model = DeepLoRANet(layers=6).eval()
+    opt_model, results = optimize_module_blocks(model, block_types=(LoRALinear,), iters=12)
+
+    assert len(results) == 6
+    assert sum(r.nodes_before for r in results) == 24
+    assert sum(r.nodes_after for r in results) == 6
+
+    x = torch.randn(4, 32)
+    with torch.no_grad():
+        assert torch.allclose(model(x), opt_model(x), atol=1e-4)

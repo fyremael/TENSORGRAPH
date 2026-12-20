@@ -471,6 +471,131 @@ def _make_parallel_linear_fold(ctx: FXContext) -> Rewrite:
     )
 
 
+def _make_parallel_linear_add_fold(ctx: FXContext) -> Rewrite:
+    """Distributivity of Linear over Addition (universal LoRA residual merging):
+        Dup(T) ; (Linear(W1, b1) ⊗ Linear(W2, b2)) ; add_2  ==>  Linear(W1 + W2, b1 + b2)
+
+    Composes automatically with LinearLinearFold (`A ; B -> Linear(BA)`), DupSwap,
+    swap_naturality, and ParSlideLR to fold full LoRA residual branches
+    `base(x) + lora_up(lora_down(x))` into a single nn.Linear across any model.
+    """
+    cache: dict[tuple[str, str], int] = {}
+
+    def builder(eg: EGraph, root: int, env, oenv, denv) -> int:
+        import torch
+        import torch.nn as nn
+
+        rep = eg.uf.find(root)
+        # Match either Seq(Seq(Dup, Par(L1, L2)), add_2) or Seq(Dup, Seq(Par(L1, L2), add_2))
+        par_classes: list[int] = []
+        for en in list(eg.nodes.get(rep, ())):
+            if en.tag != "Seq" or len(en.children) != 2:
+                continue
+            left_c = eg.uf.find(en.children[0])
+            right_c = eg.uf.find(en.children[1])
+            # Form A: Seq(Dup, Seq(Par, add_2))
+            if any(n.tag == "Dup" for n in eg.nodes.get(left_c, ())):
+                for rn in eg.nodes.get(right_c, ()):
+                    if rn.tag == "Seq" and len(rn.children) == 2:
+                        p_c = eg.uf.find(rn.children[0])
+                        a_c = eg.uf.find(rn.children[1])
+                        if any(n.tag == "Box" and n.data[0] == "add_2" for n in eg.nodes.get(a_c, ())):
+                            par_classes.append(p_c)
+            # Form B: Seq(Seq(Dup, Par), add_2)
+            if any(n.tag == "Box" and n.data[0] == "add_2" for n in eg.nodes.get(right_c, ())):
+                for ln in eg.nodes.get(left_c, ()):
+                    if ln.tag == "Seq" and len(ln.children) == 2:
+                        d_c = eg.uf.find(ln.children[0])
+                        p_c = eg.uf.find(ln.children[1])
+                        if any(n.tag == "Dup" for n in eg.nodes.get(d_c, ())):
+                            par_classes.append(p_c)
+
+        for par_rep in par_classes:
+            for par_node in list(eg.nodes.get(par_rep, ())):
+                if par_node.tag != "Par" or len(par_node.children) != 2:
+                    continue
+                c1 = eg.uf.find(par_node.children[0])
+                c2 = eg.uf.find(par_node.children[1])
+                boxes1 = [
+                    dict(n.data[1])
+                    for n in eg.nodes.get(c1, ())
+                    if n.tag == "Box" and n.data[0] == "Linear"
+                ]
+                boxes2 = [
+                    dict(n.data[1])
+                    for n in eg.nodes.get(c2, ())
+                    if n.tag == "Box" and n.data[0] == "Linear"
+                ]
+                for a1 in boxes1:
+                    for a2 in boxes2:
+                        if a1.get("fx_kind") != "call_module" or a2.get("fx_kind") != "call_module":
+                            continue
+                        t1, t2 = a1.get("target"), a2.get("target")
+                        if not t1 or not t2:
+                            continue
+                        key = (t1, t2)
+                        if key in cache:
+                            if eg.uf.find(cache[key]) == rep:
+                                continue
+                            return eg.uf.find(cache[key])
+
+                        m1 = ctx.get_module(t1)
+                        m2 = ctx.get_module(t2)
+                        if not (isinstance(m1, nn.Linear) and isinstance(m2, nn.Linear)):
+                            continue
+                        if m1.in_features != m2.in_features or m1.out_features != m2.out_features:
+                            continue
+
+                        has_bias = (m1.bias is not None) or (m2.bias is not None)
+                        merged = nn.Linear(
+                            m1.in_features,
+                            m1.out_features,
+                            bias=has_bias,
+                            device=m1.weight.device,
+                            dtype=m1.weight.dtype,
+                        )
+                        with torch.no_grad():
+                            merged.weight.copy_(m1.weight + m2.weight)
+                            if has_bias:
+                                b = torch.zeros(
+                                    m1.out_features,
+                                    device=m1.weight.device,
+                                    dtype=m1.weight.dtype,
+                                )
+                                if m1.bias is not None:
+                                    b = b + m1.bias
+                                if m2.bias is not None:
+                                    b = b + m2.bias
+                                merged.bias.copy_(b)
+
+                        merged_target = ctx.register_module("merged_lora_linear", merged)
+                        attrs = tuple(
+                            sorted(
+                                {
+                                    "fx_kind": "call_module",
+                                    "target": merged_target,
+                                    "in_features": merged.in_features,
+                                    "out_features": merged.out_features,
+                                }.items()
+                            )
+                        )
+                        opdef = eg.sig.get("Linear")
+                        cid = eg.add_enode(
+                            ENode("Box", ("Linear", attrs), ()),
+                            (opdef.dom, opdef.cod),
+                        )
+                        cache[key] = cid
+                        return cid
+
+        return rep
+
+    return Rewrite(
+        name="ParallelLinearAddFold",
+        lhs=PSeq(PDup(ctx.tensor_obj), PSeq(PPar(PBox("Linear"), PBox("Linear")), PBox("add_2"))),
+        rhs=builder,
+    )
+
+
 def attention_associativity_rewrites(tensor_obj: Obj | None = None) -> list[Rewrite]:
     """2-morphism associativity rules for matrix-chain / linear-attention contraction:
         (Q @ K^T) @ V  <==>  Q @ (K^T @ V)
@@ -546,6 +671,7 @@ def default_fx_rewrites(ctx: FXContext, include_structural: bool = True) -> list
     rules.extend(
         [
             _make_linear_linear_fold(ctx),
+            _make_parallel_linear_add_fold(ctx),
             _make_parallel_linear_fold(ctx),
             _make_conv2d_bn2d_fold(ctx),
             _make_linear_bn1d_fold(ctx),
