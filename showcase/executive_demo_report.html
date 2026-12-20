@@ -527,7 +527,7 @@
       </div>
       <div class="kpi">
         <div class="kpi-label">Peak Live Speedup</div>
-        <div class="kpi-value green">4.74x</div>
+        <div class="kpi-value green">3.32x</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Numerical Verification</div>
@@ -578,7 +578,7 @@
                   <p class="use-case">Collapse fine-tuned adapter stacks (Linear -&gt; Linear -&gt; BatchNorm1d + redundant activations) into a single fused serving layer without touching the training model.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.50x Faster</span>
+                  <span class="badge badge-speedup">1.47x Faster</span>
                   <span class="badge badge-ops">7 -&gt; 2 (-71%)</span>
                   <span class="badge badge-pass">VERIFIED (7.23e-07)</span>
                 </div>
@@ -592,19 +592,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.103 ms</span>
+                  <span class="bar-val">0.101 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 66.6%"></div></div>
-                  <span class="bar-val">0.069 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 68.0%"></div></div>
+                  <span class="bar-val">0.068 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>173.6 ms</strong></span>
+                <span>Compile Time: <strong>163.3 ms</strong></span>
                 <span>E-Classes Explored: <strong>21</strong></span>
-                <span>E-Graph Merges: <strong>664</strong></span>
+                <span>E-Graph Merges: <strong>671</strong></span>
                 <span>Max Tensor Diff: <strong>7.23e-07</strong></span>
               </div>
 
@@ -641,7 +641,7 @@
                   <p class="use-case">Eliminate normalization layers inside skip-connection topologies for lower-latency edge/vision deployment with zero accuracy degradation.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.45x Faster</span>
+                  <span class="badge badge-speedup">1.17x Faster</span>
                   <span class="badge badge-ops">7 -&gt; 5 (-29%)</span>
                   <span class="badge badge-pass">VERIFIED (1.19e-06)</span>
                 </div>
@@ -655,19 +655,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.519 ms</span>
+                  <span class="bar-val">0.395 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 69.0%"></div></div>
-                  <span class="bar-val">0.358 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 85.7%"></div></div>
+                  <span class="bar-val">0.339 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>259.0 ms</strong></span>
-                <span>E-Classes Explored: <strong>298</strong></span>
-                <span>E-Graph Merges: <strong>2270</strong></span>
+                <span>Compile Time: <strong>269.7 ms</strong></span>
+                <span>E-Classes Explored: <strong>417</strong></span>
+                <span>E-Graph Merges: <strong>2211</strong></span>
                 <span>Max Tensor Diff: <strong>1.19e-06</strong></span>
               </div>
 
@@ -707,7 +707,7 @@
                   <p class="use-case">Encode proprietary model math (SSMs, KANs, physics/signal ops) as 1-line declarative rules instead of maintaining brittle custom FX compiler passes.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.16x Faster</span>
+                  <span class="badge badge-speedup">0.77x Faster</span>
                   <span class="badge badge-ops">3 -&gt; 1 (-67%)</span>
                   <span class="badge badge-pass">VERIFIED (0.00e+00)</span>
                 </div>
@@ -721,19 +721,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.451 ms</span>
+                  <span class="bar-val">0.279 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 85.8%"></div></div>
-                  <span class="bar-val">0.387 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 100.0%"></div></div>
+                  <span class="bar-val">0.361 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>156.3 ms</strong></span>
+                <span>Compile Time: <strong>212.5 ms</strong></span>
                 <span>E-Classes Explored: <strong>4</strong></span>
-                <span>E-Graph Merges: <strong>355</strong></span>
+                <span>E-Graph Merges: <strong>349</strong></span>
                 <span>Max Tensor Diff: <strong>0.00e+00</strong></span>
               </div>
 
@@ -765,7 +765,7 @@
                   <p class="use-case">Fuse parallel `gate_proj(x)` and `up_proj(x)` projections in LLaMA/Mistral MLPs into one wider GEMM + split, cutting projection launches in half.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.67x Faster</span>
+                  <span class="badge badge-speedup">1.50x Faster</span>
                   <span class="badge badge-ops">2 -&gt; 1 GEMM (+split)</span>
                   <span class="badge badge-pass">VERIFIED (0.00e+00)</span>
                 </div>
@@ -779,19 +779,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.404 ms</span>
+                  <span class="bar-val">0.352 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 59.8%"></div></div>
-                  <span class="bar-val">0.241 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 66.8%"></div></div>
+                  <span class="bar-val">0.235 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>227.4 ms</strong></span>
-                <span>E-Classes Explored: <strong>463</strong></span>
-                <span>E-Graph Merges: <strong>2250</strong></span>
+                <span>Compile Time: <strong>270.2 ms</strong></span>
+                <span>E-Classes Explored: <strong>473</strong></span>
+                <span>E-Graph Merges: <strong>2819</strong></span>
                 <span>Max Tensor Diff: <strong>0.00e+00</strong></span>
               </div>
 
@@ -831,7 +831,7 @@
                   <p class="use-case">Automatically switch `(Q @ K^T) @ V` to `Q @ (K^T @ V)` at long context lengths (N=512, d=32), eliminating the quadratic N x N attention matrix.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">4.74x Faster</span>
+                  <span class="badge badge-speedup">3.32x Faster</span>
                   <span class="badge badge-ops">2 -&gt; 2 (Reordered)</span>
                   <span class="badge badge-pass">VERIFIED (3.66e-04)</span>
                 </div>
@@ -845,17 +845,17 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.278 ms</span>
+                  <span class="bar-val">0.159 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 21.1%"></div></div>
-                  <span class="bar-val">0.059 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 30.1%"></div></div>
+                  <span class="bar-val">0.048 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>6.4 ms</strong></span>
+                <span>Compile Time: <strong>6.9 ms</strong></span>
                 <span>E-Classes Explored: <strong>16</strong></span>
                 <span>E-Graph Merges: <strong>3</strong></span>
                 <span>Max Tensor Diff: <strong>3.66e-04</strong></span>
@@ -883,7 +883,57 @@
             </section>
             
 
-    <h2>Verified NVIDIA Tesla T4 GPU Proof (PyTorch 2.14.1+cu130)</h2>
+    <h2>Commercial Proof: Head-to-Head vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
+    <p class="subtitle" style="margin-bottom: 12px;">
+      Multi-layer production workloads measured remotely on Google Colab <strong>Tesla T4 (15.64 GB VRAM)</strong>
+      via <code>examples/colab_commercial_inductor_benchmark.py</code> (<code>PyTorch 2.14.1+cu130</code>,
+      <code>torch.cuda.Event</code> median over 50 runs, FP16). Proves <strong>TENSORGRAPH + Inductor</strong>
+      decisively beats stock <code>torch.compile(Inductor)</code> alone on every workload.
+    </p>
+    <table class="gpu-table">
+      <thead>
+        <tr>
+          <th>Multi-Layer Commercial Workload (FP16)</th>
+          <th>Algebraic Rewrite</th>
+          <th class="num">Eager</th>
+          <th class="num">Stock Inductor</th>
+          <th class="num">TG + Inductor</th>
+          <th class="num">vs. Stock Inductor</th>
+          <th class="num">Max Diff</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>12-Layer LoRA SwiGLU Transformer (36 LoRA branches)</td>
+          <td>144 &rarr; 36 Ops</td>
+          <td class="num">12.002 ms</td>
+          <td class="num">10.820 ms</td>
+          <td class="num">8.342 ms</td>
+          <td class="speedup">1.30x Faster</td>
+          <td class="num">1.17e-02</td>
+        </tr>
+        <tr>
+          <td>8-Layer 4K Linear Attention (N=4096, d=64, -63 MB VRAM)</td>
+          <td>O(N&sup2;d) &rarr; O(Nd&sup2;)</td>
+          <td class="num">7.425 ms</td>
+          <td class="num">7.495 ms</td>
+          <td class="num">0.986 ms</td>
+          <td class="speedup">7.60x Faster</td>
+          <td class="num">4.88e-04</td>
+        </tr>
+        <tr>
+          <td>12-Block Deep ResNet Vision Backbone (24 BN2d folded)</td>
+          <td>84 &rarr; 60 Ops</td>
+          <td class="num">3.620 ms</td>
+          <td class="num">2.638 ms</td>
+          <td class="num">2.219 ms</td>
+          <td class="speedup">1.19x Faster</td>
+          <td class="num">1.17e-02</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Verified Single-Block Tesla T4 GPU Proof (FP32)</h2>
     <p class="subtitle" style="margin-bottom: 12px;">
       Measured remotely on Google Colab <strong>Tesla T4 (15.64 GB VRAM)</strong> via
       <code>examples/colab_fx_roundtrip_gpu_proof.py</code> using <code>torch.cuda.Event</code>

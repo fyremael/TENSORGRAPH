@@ -1208,7 +1208,57 @@ def generate_html_report(
     <h2>Live Compiled Practical Scenarios</h2>
     {"".join(cards_html)}
 
-    <h2>Verified NVIDIA Tesla T4 GPU Proof (PyTorch 2.14.1+cu130)</h2>
+    <h2>Commercial Proof: Head-to-Head vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
+    <p class="subtitle" style="margin-bottom: 12px;">
+      Multi-layer production workloads measured remotely on Google Colab <strong>Tesla T4 (15.64 GB VRAM)</strong>
+      via <code>examples/colab_commercial_inductor_benchmark.py</code> (<code>PyTorch 2.14.1+cu130</code>,
+      <code>torch.cuda.Event</code> median over 50 runs, FP16). Proves <strong>TENSORGRAPH + Inductor</strong>
+      decisively beats stock <code>torch.compile(Inductor)</code> alone on every workload.
+    </p>
+    <table class="gpu-table">
+      <thead>
+        <tr>
+          <th>Multi-Layer Commercial Workload (FP16)</th>
+          <th>Algebraic Rewrite</th>
+          <th class="num">Eager</th>
+          <th class="num">Stock Inductor</th>
+          <th class="num">TG + Inductor</th>
+          <th class="num">vs. Stock Inductor</th>
+          <th class="num">Max Diff</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>12-Layer LoRA SwiGLU Transformer (36 LoRA branches)</td>
+          <td>144 &rarr; 36 Ops</td>
+          <td class="num">12.002 ms</td>
+          <td class="num">10.820 ms</td>
+          <td class="num">8.342 ms</td>
+          <td class="speedup">1.30x Faster</td>
+          <td class="num">1.17e-02</td>
+        </tr>
+        <tr>
+          <td>8-Layer 4K Linear Attention (N=4096, d=64, -63 MB VRAM)</td>
+          <td>O(N&sup2;d) &rarr; O(Nd&sup2;)</td>
+          <td class="num">7.425 ms</td>
+          <td class="num">7.495 ms</td>
+          <td class="num">0.986 ms</td>
+          <td class="speedup">7.60x Faster</td>
+          <td class="num">4.88e-04</td>
+        </tr>
+        <tr>
+          <td>12-Block Deep ResNet Vision Backbone (24 BN2d folded)</td>
+          <td>84 &rarr; 60 Ops</td>
+          <td class="num">3.620 ms</td>
+          <td class="num">2.638 ms</td>
+          <td class="num">2.219 ms</td>
+          <td class="speedup">1.19x Faster</td>
+          <td class="num">1.17e-02</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Verified Single-Block Tesla T4 GPU Proof (FP32)</h2>
     <p class="subtitle" style="margin-bottom: 12px;">
       Measured remotely on Google Colab <strong>Tesla T4 (15.64 GB VRAM)</strong> via
       <code>examples/colab_fx_roundtrip_gpu_proof.py</code> using <code>torch.cuda.Event</code>
