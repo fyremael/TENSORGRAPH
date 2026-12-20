@@ -1255,6 +1255,24 @@ def generate_html_report(
           <td class="speedup">1.19x Faster</td>
           <td class="num">1.17e-02</td>
         </tr>
+        <tr>
+          <td><strong>Pretrained <code>facebook/opt-350m</code> + 96 LoRAs</strong> (24 layers, 27.2K tok/s)</td>
+          <td>384 &rarr; 96 Ops</td>
+          <td class="num">84.57 ms</td>
+          <td class="num">81.16 ms</td>
+          <td class="num">75.18 ms</td>
+          <td class="speedup">1.08x Faster</td>
+          <td class="num">1.02e-01</td>
+        </tr>
+        <tr>
+          <td><strong>16K-Context Linear Attention</strong> (Batch=8, Seq=16384, -4.10 GB VRAM)</td>
+          <td>O(N&sup2;d) &rarr; O(Nd&sup2;)</td>
+          <td class="num">69.16 ms</td>
+          <td class="num">70.00 ms</td>
+          <td class="num">0.72 ms</td>
+          <td class="speedup">97.1x Faster</td>
+          <td class="num">&mdash;</td>
+        </tr>
       </tbody>
     </table>
 
