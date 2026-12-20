@@ -1208,6 +1208,82 @@ def generate_html_report(
     <h2>Live Compiled Practical Scenarios</h2>
     {"".join(cards_html)}
 
+    <h2>Flagship 1K &rarr; 32K Full Hybrid LLM Scaling vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
+    <p class="subtitle" style="margin-bottom: 12px;">
+      Complete <strong>8-Layer Hybrid Linear-Attention + SwiGLU Transformer</strong> (<code>LayerNorm + Q/K/V/O + ELU+1 Linear Attention + SwiGLU MLP</code>,
+      Batch=2, Dim=512, Heads=8, FP16) compiled with 1 line: <code>tensorgraph.optimize(model, example_inputs=x, block_types=(LinearAttnKernel,), compile_inductor=True)</code>
+      via <code>examples/colab_linear_attn_scaling_benchmark.py</code>.
+    </p>
+    <table class="gpu-table">
+      <thead>
+        <tr>
+          <th>Context Length</th>
+          <th class="num">Stock Inductor</th>
+          <th class="num">Inductor VRAM</th>
+          <th class="num">TG + Inductor</th>
+          <th class="num">TG VRAM</th>
+          <th class="num">vs. Stock Inductor</th>
+          <th class="num">TG Throughput</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1,024 tokens (1K)</td>
+          <td class="num">13.50 ms</td>
+          <td class="num">94 MB</td>
+          <td class="num">8.64 ms</td>
+          <td class="num">110 MB</td>
+          <td class="speedup">1.56x Faster</td>
+          <td class="num">237,064 tok/s</td>
+        </tr>
+        <tr>
+          <td>2,048 tokens (2K)</td>
+          <td class="num">22.82 ms</td>
+          <td class="num">204 MB</td>
+          <td class="num">17.53 ms</td>
+          <td class="num">132 MB</td>
+          <td class="speedup">1.30x Faster</td>
+          <td class="num">233,711 tok/s</td>
+        </tr>
+        <tr>
+          <td>4,096 tokens (4K)</td>
+          <td class="num">65.54 ms</td>
+          <td class="num">616 MB</td>
+          <td class="num">22.41 ms</td>
+          <td class="num">176 MB</td>
+          <td class="speedup">2.93x Faster</td>
+          <td class="num">365,609 tok/s</td>
+        </tr>
+        <tr>
+          <td>8,192 tokens (8K)</td>
+          <td class="num">229.63 ms</td>
+          <td class="num">2,208 MB</td>
+          <td class="num">45.27 ms</td>
+          <td class="num">264 MB</td>
+          <td class="speedup">5.07x Faster</td>
+          <td class="num">361,895 tok/s</td>
+        </tr>
+        <tr>
+          <td><strong>16,384 tokens (16K)</strong></td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">CUDA OOM!</td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">OOM!</td>
+          <td class="num"><strong>80.93 ms</strong></td>
+          <td class="num"><strong>440 MB</strong></td>
+          <td class="speedup">OOM &rarr; RUNNABLE</td>
+          <td class="num"><strong>404,894 tok/s</strong></td>
+        </tr>
+        <tr>
+          <td><strong>32,768 tokens (32K)</strong></td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">CUDA OOM!</td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">OOM!</td>
+          <td class="num"><strong>161.80 ms</strong></td>
+          <td class="num"><strong>792 MB</strong></td>
+          <td class="speedup">OOM &rarr; RUNNABLE</td>
+          <td class="num"><strong>405,045 tok/s</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
     <h2>Commercial Proof: Head-to-Head vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
     <p class="subtitle" style="margin-bottom: 12px;">
       Multi-layer production workloads measured remotely on Google Colab <strong>Tesla T4 (15.64 GB VRAM)</strong>

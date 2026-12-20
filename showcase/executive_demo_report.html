@@ -527,7 +527,7 @@
       </div>
       <div class="kpi">
         <div class="kpi-label">Peak Live Speedup</div>
-        <div class="kpi-value green">4.56x</div>
+        <div class="kpi-value green">3.94x</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Numerical Verification</div>
@@ -578,9 +578,9 @@
                   <p class="use-case">Collapse fine-tuned adapter stacks (Linear -&gt; Linear -&gt; BatchNorm1d + redundant activations) into a single fused serving layer without touching the training model.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">2.17x Faster</span>
+                  <span class="badge badge-speedup">1.33x Faster</span>
                   <span class="badge badge-ops">7 -&gt; 2 (-71%)</span>
-                  <span class="badge badge-pass">VERIFIED (8.94e-07)</span>
+                  <span class="badge badge-pass">VERIFIED (7.23e-07)</span>
                 </div>
               </div>
 
@@ -592,20 +592,20 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.107 ms</span>
+                  <span class="bar-val">0.105 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 46.0%"></div></div>
-                  <span class="bar-val">0.049 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 75.5%"></div></div>
+                  <span class="bar-val">0.079 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>157.5 ms</strong></span>
+                <span>Compile Time: <strong>152.8 ms</strong></span>
                 <span>E-Classes Explored: <strong>21</strong></span>
-                <span>E-Graph Merges: <strong>690</strong></span>
-                <span>Max Tensor Diff: <strong>8.94e-07</strong></span>
+                <span>E-Graph Merges: <strong>654</strong></span>
+                <span>Max Tensor Diff: <strong>7.23e-07</strong></span>
               </div>
 
               <details class="code-compare">
@@ -626,8 +626,8 @@
                   <div>
                     <h4>After (2 compute ops)</h4>
                     <pre><code>def forward(self, x):
-    _tg_fused_linear_3 = self._tg_fused_linear_3(x);  x = None
-    relu = torch.nn.functional.relu(_tg_fused_linear_3);  _tg_fused_linear_3 = None
+    _tg_fused_linear_bn_4 = self._tg_fused_linear_bn_4(x);  x = None
+    relu = torch.nn.functional.relu(_tg_fused_linear_bn_4);  _tg_fused_linear_bn_4 = None
     return relu</code></pre>
                   </div>
                 </div>
@@ -641,7 +641,7 @@
                   <p class="use-case">Eliminate normalization layers inside skip-connection topologies for lower-latency edge/vision deployment with zero accuracy degradation.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.16x Faster</span>
+                  <span class="badge badge-speedup">1.29x Faster</span>
                   <span class="badge badge-ops">7 -&gt; 5 (-29%)</span>
                   <span class="badge badge-pass">VERIFIED (1.19e-06)</span>
                 </div>
@@ -655,19 +655,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.408 ms</span>
+                  <span class="bar-val">0.574 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 86.4%"></div></div>
-                  <span class="bar-val">0.352 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 77.5%"></div></div>
+                  <span class="bar-val">0.444 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>219.6 ms</strong></span>
-                <span>E-Classes Explored: <strong>291</strong></span>
-                <span>E-Graph Merges: <strong>2355</strong></span>
+                <span>Compile Time: <strong>236.7 ms</strong></span>
+                <span>E-Classes Explored: <strong>316</strong></span>
+                <span>E-Graph Merges: <strong>2330</strong></span>
                 <span>Max Tensor Diff: <strong>1.19e-06</strong></span>
               </div>
 
@@ -707,7 +707,7 @@
                   <p class="use-case">Encode proprietary model math (SSMs, KANs, physics/signal ops) as 1-line declarative rules instead of maintaining brittle custom FX compiler passes.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.27x Faster</span>
+                  <span class="badge badge-speedup">1.20x Faster</span>
                   <span class="badge badge-ops">3 -&gt; 1 (-67%)</span>
                   <span class="badge badge-pass">VERIFIED (0.00e+00)</span>
                 </div>
@@ -721,19 +721,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.295 ms</span>
+                  <span class="bar-val">0.273 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 78.5%"></div></div>
-                  <span class="bar-val">0.231 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 83.6%"></div></div>
+                  <span class="bar-val">0.228 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>152.6 ms</strong></span>
+                <span>Compile Time: <strong>223.7 ms</strong></span>
                 <span>E-Classes Explored: <strong>4</strong></span>
-                <span>E-Graph Merges: <strong>342</strong></span>
+                <span>E-Graph Merges: <strong>350</strong></span>
                 <span>Max Tensor Diff: <strong>0.00e+00</strong></span>
               </div>
 
@@ -765,7 +765,7 @@
                   <p class="use-case">Fuse parallel `gate_proj(x)` and `up_proj(x)` projections in LLaMA/Mistral MLPs into one wider GEMM + split, cutting projection launches in half.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">1.02x Faster</span>
+                  <span class="badge badge-speedup">1.20x Faster</span>
                   <span class="badge badge-ops">2 -&gt; 1 GEMM (+split)</span>
                   <span class="badge badge-pass">VERIFIED (0.00e+00)</span>
                 </div>
@@ -779,19 +779,19 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.243 ms</span>
+                  <span class="bar-val">0.412 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 98.3%"></div></div>
-                  <span class="bar-val">0.239 ms</span>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 83.3%"></div></div>
+                  <span class="bar-val">0.343 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>161.5 ms</strong></span>
-                <span>E-Classes Explored: <strong>460</strong></span>
-                <span>E-Graph Merges: <strong>2047</strong></span>
+                <span>Compile Time: <strong>195.4 ms</strong></span>
+                <span>E-Classes Explored: <strong>427</strong></span>
+                <span>E-Graph Merges: <strong>2413</strong></span>
                 <span>Max Tensor Diff: <strong>0.00e+00</strong></span>
               </div>
 
@@ -831,7 +831,7 @@
                   <p class="use-case">Automatically switch `(Q @ K^T) @ V` to `Q @ (K^T @ V)` at long context lengths (N=512, d=32), eliminating the quadratic N x N attention matrix.</p>
                 </div>
                 <div class="badge-group">
-                  <span class="badge badge-speedup">4.56x Faster</span>
+                  <span class="badge badge-speedup">3.94x Faster</span>
                   <span class="badge badge-ops">2 -&gt; 2 (Reordered)</span>
                   <span class="badge badge-pass">VERIFIED (3.66e-04)</span>
                 </div>
@@ -845,17 +845,17 @@
                 <div class="bar-row">
                   <span class="bar-label">PyTorch Baseline</span>
                   <div class="bar-track"><div class="bar-fill bar-before" style="width: 100%"></div></div>
-                  <span class="bar-val">0.192 ms</span>
+                  <span class="bar-val">0.167 ms</span>
                 </div>
                 <div class="bar-row">
                   <span class="bar-label">TENSORGRAPH Compiled</span>
-                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 21.9%"></div></div>
+                  <div class="bar-track"><div class="bar-fill bar-after" style="width: 25.4%"></div></div>
                   <span class="bar-val">0.042 ms</span>
                 </div>
               </div>
 
               <div class="meta-strip">
-                <span>Compile Time: <strong>3.7 ms</strong></span>
+                <span>Compile Time: <strong>5.2 ms</strong></span>
                 <span>E-Classes Explored: <strong>16</strong></span>
                 <span>E-Graph Merges: <strong>3</strong></span>
                 <span>Max Tensor Diff: <strong>3.66e-04</strong></span>
@@ -882,6 +882,82 @@
               </details>
             </section>
             
+
+    <h2>Flagship 1K &rarr; 32K Full Hybrid LLM Scaling vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
+    <p class="subtitle" style="margin-bottom: 12px;">
+      Complete <strong>8-Layer Hybrid Linear-Attention + SwiGLU Transformer</strong> (<code>LayerNorm + Q/K/V/O + ELU+1 Linear Attention + SwiGLU MLP</code>,
+      Batch=2, Dim=512, Heads=8, FP16) compiled with 1 line: <code>tensorgraph.optimize(model, example_inputs=x, block_types=(LinearAttnKernel,), compile_inductor=True)</code>
+      via <code>examples/colab_linear_attn_scaling_benchmark.py</code>.
+    </p>
+    <table class="gpu-table">
+      <thead>
+        <tr>
+          <th>Context Length</th>
+          <th class="num">Stock Inductor</th>
+          <th class="num">Inductor VRAM</th>
+          <th class="num">TG + Inductor</th>
+          <th class="num">TG VRAM</th>
+          <th class="num">vs. Stock Inductor</th>
+          <th class="num">TG Throughput</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1,024 tokens (1K)</td>
+          <td class="num">13.50 ms</td>
+          <td class="num">94 MB</td>
+          <td class="num">8.64 ms</td>
+          <td class="num">110 MB</td>
+          <td class="speedup">1.56x Faster</td>
+          <td class="num">237,064 tok/s</td>
+        </tr>
+        <tr>
+          <td>2,048 tokens (2K)</td>
+          <td class="num">22.82 ms</td>
+          <td class="num">204 MB</td>
+          <td class="num">17.53 ms</td>
+          <td class="num">132 MB</td>
+          <td class="speedup">1.30x Faster</td>
+          <td class="num">233,711 tok/s</td>
+        </tr>
+        <tr>
+          <td>4,096 tokens (4K)</td>
+          <td class="num">65.54 ms</td>
+          <td class="num">616 MB</td>
+          <td class="num">22.41 ms</td>
+          <td class="num">176 MB</td>
+          <td class="speedup">2.93x Faster</td>
+          <td class="num">365,609 tok/s</td>
+        </tr>
+        <tr>
+          <td>8,192 tokens (8K)</td>
+          <td class="num">229.63 ms</td>
+          <td class="num">2,208 MB</td>
+          <td class="num">45.27 ms</td>
+          <td class="num">264 MB</td>
+          <td class="speedup">5.07x Faster</td>
+          <td class="num">361,895 tok/s</td>
+        </tr>
+        <tr>
+          <td><strong>16,384 tokens (16K)</strong></td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">CUDA OOM!</td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">OOM!</td>
+          <td class="num"><strong>80.93 ms</strong></td>
+          <td class="num"><strong>440 MB</strong></td>
+          <td class="speedup">OOM &rarr; RUNNABLE</td>
+          <td class="num"><strong>404,894 tok/s</strong></td>
+        </tr>
+        <tr>
+          <td><strong>32,768 tokens (32K)</strong></td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">CUDA OOM!</td>
+          <td class="num" style="color: var(--c-error); font-weight: 700;">OOM!</td>
+          <td class="num"><strong>161.80 ms</strong></td>
+          <td class="num"><strong>792 MB</strong></td>
+          <td class="speedup">OOM &rarr; RUNNABLE</td>
+          <td class="num"><strong>405,045 tok/s</strong></td>
+        </tr>
+      </tbody>
+    </table>
 
     <h2>Commercial Proof: Head-to-Head vs. Stock <code>torch.compile(Inductor)</code> (Tesla T4, FP16)</h2>
     <p class="subtitle" style="margin-bottom: 12px;">
