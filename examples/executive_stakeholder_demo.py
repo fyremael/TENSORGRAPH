@@ -630,6 +630,72 @@ def generate_html_report(
     .matrix-col ul {{ margin: 0; padding-left: 18px; }}
     .matrix-col li {{ margin-bottom: 10px; font-size: 14px; color: #cbd5e1; }}
     .matrix-col li strong {{ color: var(--text); }}
+    .explainer-box {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }}
+    .tab-bar {{
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }}
+    .tab-btn {{
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }}
+    .tab-btn:hover {{ color: var(--text); border-color: var(--cyan); }}
+    .tab-btn.active {{
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }}
+    .tab-panel {{ display: none; font-size: 14.5px; color: #cbd5e1; }}
+    .tab-panel.active {{ display: block; }}
+    .tab-panel p {{ margin: 0 0 10px; }}
+    .tab-panel ul, .tab-panel ol {{ margin: 6px 0 0; padding-left: 20px; }}
+    .tab-panel li {{ margin-bottom: 7px; }}
+    .tab-panel strong {{ color: var(--text); }}
+    .apps-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }}
+    .app-card {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }}
+    .app-tag {{
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }}
+    .app-card h3 {{ margin: 0; font-size: 16px; color: var(--text); }}
+    .app-card p {{ margin: 0; font-size: 13.5px; color: var(--muted); }}
+    .app-impact {{ font-size: 12.5px; color: #6ee7b7; font-weight: 600; margin-top: auto; padding-top: 6px; }}
     footer {{
       margin-top: 36px;
       text-align: center;
@@ -669,8 +735,78 @@ def generate_html_report(
       </div>
     </div>
 
+    <h2>How TENSORGRAPH Works (Pick Your Depth)</h2>
+    <div class="explainer-box">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" onclick="showTab('eli5', this)">ELI5 (The Recipe Whiteboard)</button>
+        <button class="tab-btn" onclick="showTab('exec', this)">Executive (60-Second Pitch)</button>
+        <button class="tab-btn" onclick="showTab('eng', this)">Engineer (4-Stage Pipeline)</button>
+      </div>
+      <div id="tab-eli5" class="tab-panel active">
+        <p>Imagine an AI model is a <strong>giant cooking recipe</strong> with hundreds of tiny steps. By the time it is ready to serve, it often has wasted steps&mdash;like <em>&ldquo;flip the pancake, then immediately flip it right back&rdquo;</em>, or <em>&ldquo;pour milk from jug A to cup B, then cup B to bowl C&rdquo;</em> when you could pour straight from A to C.</p>
+        <p><strong>Normal optimizers</strong> cross out steps one at a time from top to bottom. If they take shortcut #1 first, they can accidentally erase the pattern needed to spot a much bigger shortcut #2.</p>
+        <p><strong>TENSORGRAPH</strong> puts the recipe on a <strong>giant magic whiteboard</strong> (an <em>e-graph</em>) and draws <em>every valid shortcut at the same time</em>. Even when the recipe splits across two parallel counters (like a skip connection), it draws a 2D map of pipes so it never gets confused. Then it simply picks the <strong>shortest, fastest recipe</strong>&mdash;and proves the final dish tastes 100% identical.</p>
+      </div>
+      <div id="tab-exec" class="tab-panel">
+        <p><strong>TENSORGRAPH</strong> is an algebraic graph optimizer that sits <strong>in front of</strong> PyTorch (<code>torch.compile</code>) or TensorRT to simplify AI models before they run.</p>
+        <ul>
+          <li><strong>Cuts serving overhead automatically:</strong> Stacked LoRA/bottleneck adapters, normalization layers, and redundant ops collapse into fewer, faster operations with zero retraining and zero mutation of the original model.</li>
+          <li><strong>Replaces weeks of compiler engineering with 1-line rules:</strong> Domain teams declare mathematical equivalences once; equality saturation composes them automatically without fragile pass-ordering bugs.</li>
+          <li><strong>Mathematically auditable:</strong> Every rewrite is type-checked and numerically verified (<code>torch.allclose</code>) before deployment.</li>
+        </ul>
+      </div>
+      <div id="tab-eng" class="tab-panel">
+        <ol>
+          <li><strong>Lift (<code>FX &rarr; Typed String Diagram</code>):</strong> <code>FrontierLifter</code> converts a <code>torch.fx.GraphModule</code> DAG into a strict monoidal 2D string diagram (<code>Seq</code>, <code>Par</code>, <code>Box</code>, <code>Id</code>, <code>Dup</code>, <code>Del</code>, <code>Swap</code>) while preserving weights and call metadata in <code>FXContext</code>.</li>
+          <li><strong>Saturate (<code>E-Graph Equality Saturation</code>):</strong> Applies typed 2-morphism rules&mdash;including the 2D Monoidal Interchange Law <code>(Id &otimes; f) ; (Id &otimes; g) &rarr; Id &otimes; (f ; g)</code> and exact parameter-folding builders (<code>Linear+Linear</code>, <code>Conv2d+BN2d</code>, <code>Linear+BN1d</code>)&mdash;without destructive pass ordering.</li>
+          <li><strong>Extract (<code>Cost-Optimal Selection</code>):</strong> Selects the minimum-cost equivalent diagram from the saturated e-graph.</li>
+          <li><strong>Lower (<code>String Diagram &rarr; FX</code>):</strong> <code>lower_to_fx</code> resolves all categorical wire routing at compile time (zero runtime overhead) and emits a linted, dead-code-eliminated <code>torch.fx.GraphModule</code> for eager execution or downstream Inductor/TensorRT.</li>
+        </ol>
+      </div>
+    </div>
+
     <h2>Live Compiled Practical Scenarios</h2>
     {"".join(cards_html)}
+
+    <h2>Real-World Applications Utilizing TENSORGRAPH</h2>
+    <div class="apps-grid">
+      <div class="app-card">
+        <span class="app-tag">Enterprise LLM Serving</span>
+        <h3>1. Multi-Adapter &amp; LoRA Deployment</h3>
+        <p>Collapse fine-tuned LoRA/bottleneck projection stacks and eval-mode normalization layers into single fused serving operators without altering training checkpoints.</p>
+        <div class="app-impact">Impact: Lower serving latency &amp; fewer kernel launches per token.</div>
+      </div>
+      <div class="app-card">
+        <span class="app-tag">Edge &amp; Robotics Vision</span>
+        <h3>2. Residual Backbone Optimization</h3>
+        <p>Use the 2D Monoidal Interchange Law to fold <code>Conv2d + BatchNorm2d</code> cleanly inside ResNet/ConvNeXt skip-connection branches for cameras, drones, and automotive edge chips.</p>
+        <div class="app-impact">Impact: Smaller inference graphs with verified sub-1e-6 parity.</div>
+      </div>
+      <div class="app-card">
+        <span class="app-tag">Frontier AI Architectures</span>
+        <h3>3. Custom Rules for SSMs, KANs &amp; Linear Attention</h3>
+        <p>Encode architecture-specific algebra&mdash;like linear-attention associativity <code>(QK<sup>T</sup>)V</code> vs. <code>Q(K<sup>T</sup>V)</code>, KAN spline/polynomial reductions, or BitNet scale folding&mdash;as declarative rules.</p>
+        <div class="app-impact">Impact: Months faster optimization than waiting for vendor compilers.</div>
+      </div>
+      <div class="app-card">
+        <span class="app-tag">Scientific ML &amp; Signal Processing</span>
+        <h3>4. Physics-Informed &amp; Equivariant Models</h3>
+        <p>Capture domain symmetries (odd/even activation identities, linear filter composition, equivariant constraints) in 1-line rules plugged directly into <code>torch.compile</code>.</p>
+        <div class="app-impact">Impact: Proprietary domain math turns directly into runtime speedups.</div>
+      </div>
+      <div class="app-card">
+        <span class="app-tag">Regulated &amp; Safety-Critical AI</span>
+        <h3>5. Auditable, Proof-Carrying Optimization</h3>
+        <p>Every e-graph merge is type-checked and logged in a <code>Trace</code>, producing an auditable rewrite certificate paired with automated <code>torch.allclose</code> verification.</p>
+        <div class="app-impact">Impact: Compliance-ready optimization for healthcare, finance &amp; defense.</div>
+      </div>
+      <div class="app-card">
+        <span class="app-tag">Cloud AI Infrastructure</span>
+        <h3>6. Algebraic Front-End for Inductor &amp; TensorRT</h3>
+        <p>Run TENSORGRAPH ahead-of-time (<code>FX &rarr; TENSORGRAPH &rarr; FX</code>) to eliminate redundant ops and fold weights before handing the cleaner graph to Inductor, Triton, or TensorRT.</p>
+        <div class="app-impact">Impact: Multiplicative gains on top of existing GPU compiler stacks.</div>
+      </div>
+    </div>
 
     <h2>Executive Decision Matrix: Benefits vs. Drawbacks</h2>
     <div class="matrix-grid">
@@ -698,6 +834,14 @@ def generate_html_report(
       Generated live by <code>examples/executive_stakeholder_demo.py</code> &bull; TENSORGRAPH Rewriting Compiler
     </footer>
   </div>
+  <script>
+    function showTab(name, btn) {{
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }}
+  </script>
 </body>
 </html>
 """
