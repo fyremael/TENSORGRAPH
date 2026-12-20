@@ -479,69 +479,204 @@ def generate_html_report(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TENSORGRAPH — Executive Stakeholder Briefing</title>
+  <title>TENSORGRAPH // Grand Challenge Labs — Executive Briefing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Oswald:wght@400;500;700&family=Space+Mono:wght@400;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet" />
   <style>
+    /* Grand Challenge Labs — Chrome Metropolis Design System */
     :root {{
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #263449;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --cyan: #22d3ee;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --c-void: #050505;
+      --c-black: #0a0a0a;
+      --c-gunmetal: #14171a;
+      --c-steel: #333333;
+      --c-silver: #a0a0a0;
+      --c-chrome: #e0e0e0;
+      --c-white: #ffffff;
+      --c-cyan: #00f0ff;
+      --c-amber: #ff9900;
+      --c-success: #00ff66;
+      --c-error: #ff2a2a;
+      --font-display: 'Syncopate', 'Arial Black', sans-serif;
+      --font-heading: 'Oswald', 'Impact', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+      --font-body: 'Space Mono', 'Consolas', monospace;
+      --radius: 2px;
     }}
     * {{ box-sizing: border-box; }}
+    ::selection {{ background: var(--c-cyan); color: var(--c-void); }}
     body {{
       margin: 0;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      padding: 32px 20px 64px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      background: var(--c-void);
+      color: var(--c-chrome);
+      line-height: 1.6;
+      min-height: 100vh;
+      position: relative;
+      padding: 0 20px 64px;
     }}
-    .container {{ max-width: 1080px; margin: 0 auto; }}
-    header {{
-      border: 1px solid var(--border);
-      background: linear-gradient(135deg, #0f172a 0%, #16233b 100%);
-      border-radius: 14px;
-      padding: 28px 32px;
-      margin-bottom: 24px;
+    /* Subtle Blueprint Grid + Vignette */
+    body::before {{
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.72) 100%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      pointer-events: none;
+      z-index: -1;
     }}
-    .eyebrow {{
-      color: var(--cyan);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
+    /* Subtle CRT Scanline Overlay */
+    body::after {{
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.12) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.16;
+    }}
+    .top-bar {{
+      max-width: 1120px;
+      margin: 0 auto 24px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--c-steel);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
     }}
-    h1 {{ margin: 6px 0 8px; font-size: 30px; }}
-    .subtitle {{ color: var(--muted); margin: 0; font-size: 15px; }}
+    .brand-lockup {{ display: flex; align-items: center; gap: 12px; }}
+    .brand-mark {{
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--c-white);
+      letter-spacing: 0.18em;
+    }}
+    .brand-sub {{ color: var(--c-silver); }}
+    .sys-status {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--c-success);
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      background: rgba(0, 255, 102, 0.06);
+      padding: 4px 10px;
+      border-radius: var(--radius);
+    }}
+    .status-dot {{
+      width: 7px;
+      height: 7px;
+      background: var(--c-success);
+      box-shadow: 0 0 8px var(--c-success);
+      display: inline-block;
+    }}
+    .container {{ max-width: 1120px; margin: 0 auto; }}
+    header.hero {{
+      border: 1px solid var(--c-steel);
+      border-top: 2px solid var(--c-cyan);
+      background: linear-gradient(180deg, rgba(20, 23, 26, 0.95) 0%, rgba(10, 10, 10, 0.98) 100%);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      position: relative;
+    }}
+    .eyebrow {{
+      font-family: var(--font-mono);
+      color: var(--c-cyan);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }}
+    h1 {{
+      font-family: var(--font-display);
+      margin: 10px 0 12px;
+      font-size: 28px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #9a9a9a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }}
+    .subtitle {{ color: var(--c-silver); margin: 0; font-size: 13.5px; max-width: 860px; }}
+    .subtitle strong {{ color: var(--c-white); }}
+    code {{
+      font-family: var(--font-mono);
+      color: var(--c-cyan);
+      background: rgba(0, 240, 255, 0.07);
+      padding: 1px 5px;
+      border-radius: var(--radius);
+      font-size: 12.5px;
+    }}
     .kpi-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin: 22px 0 28px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 20px 0 28px;
     }}
     .kpi {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-left: 3px solid var(--c-cyan);
+      border-radius: var(--radius);
+      padding: 16px 18px;
     }}
-    .kpi-label {{ color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }}
-    .kpi-value {{ font-size: 28px; font-weight: 800; margin-top: 4px; color: var(--cyan); }}
-    .kpi-value.green {{ color: var(--green); }}
-    h2 {{ font-size: 20px; margin: 32px 0 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }}
+    .kpi-label {{
+      font-family: var(--font-mono);
+      color: var(--c-silver);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }}
+    .kpi-value {{
+      font-family: var(--font-heading);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-top: 4px;
+      color: var(--c-cyan);
+    }}
+    .kpi-value.green {{ color: var(--c-success); }}
+    h2 {{
+      font-family: var(--font-heading);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--c-white);
+      margin: 34px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--c-steel);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }}
+    h2::before {{
+      content: '//';
+      color: var(--c-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }}
     .scenario-card {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px 24px;
-      margin-bottom: 18px;
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      transition: border-color 0.15s ease;
     }}
+    .scenario-card:hover {{ border-color: #555; }}
     .card-header {{
       display: flex;
       justify-content: space-between;
@@ -549,50 +684,66 @@ def generate_html_report(
       gap: 16px;
       flex-wrap: wrap;
     }}
-    .card-header h3 {{ margin: 0 0 6px; font-size: 18px; }}
-    .use-case {{ margin: 0; color: var(--muted); font-size: 14px; max-width: 640px; }}
-    .badge-group {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+    .card-header h3 {{
+      font-family: var(--font-heading);
+      margin: 0 0 6px;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--c-white);
+    }}
+    .use-case {{ margin: 0; color: var(--c-silver); font-size: 13px; max-width: 640px; }}
+    .badge-group {{ display: flex; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); }}
     .badge {{
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: var(--radius);
       white-space: nowrap;
     }}
-    .badge-speedup {{ background: rgba(16, 185, 129, 0.16); color: var(--green); border: 1px solid rgba(16,185,129,0.4); }}
-    .badge-ops {{ background: rgba(34, 211, 238, 0.14); color: var(--cyan); border: 1px solid rgba(34,211,238,0.35); }}
-    .badge-pass {{ background: rgba(16, 185, 129, 0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }}
+    .badge-speedup {{ background: rgba(0, 255, 102, 0.1); color: var(--c-success); border: 1px solid rgba(0, 255, 102, 0.45); }}
+    .badge-ops {{ background: rgba(0, 240, 255, 0.08); color: var(--c-cyan); border: 1px solid rgba(0, 240, 255, 0.45); }}
+    .badge-pass {{ background: rgba(255, 255, 255, 0.04); color: var(--c-chrome); border: 1px solid var(--c-steel); }}
     .mechanism {{
       margin: 14px 0;
       padding: 10px 14px;
-      background: var(--surface-2);
-      border-left: 3px solid var(--cyan);
-      border-radius: 6px;
-      font-size: 13.5px;
+      background: var(--c-gunmetal);
+      border-left: 2px solid var(--c-cyan);
+      font-size: 12.5px;
+      color: var(--c-chrome);
     }}
+    .mechanism strong {{ color: var(--c-cyan); text-transform: uppercase; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; }}
     .bars {{ margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }}
-    .bar-row {{ display: grid; grid-template-columns: 165px 1fr 82px; align-items: center; gap: 12px; font-size: 13px; }}
-    .bar-label {{ color: var(--muted); }}
-    .bar-track {{ background: #0f172a; border-radius: 6px; height: 14px; overflow: hidden; border: 1px solid var(--border); }}
-    .bar-fill {{ height: 100%; border-radius: 6px; }}
-    .bar-before {{ background: linear-gradient(90deg, #ef4444, #f97316); }}
-    .bar-after {{ background: linear-gradient(90deg, #10b981, #22d3ee); }}
-    .bar-val {{ text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }}
+    .bar-row {{ display: grid; grid-template-columns: 185px 1fr 88px; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 12px; }}
+    .bar-label {{ color: var(--c-silver); text-transform: uppercase; letter-spacing: 0.05em; }}
+    .bar-track {{ background: var(--c-void); border-radius: var(--radius); height: 12px; overflow: hidden; border: 1px solid var(--c-steel); }}
+    .bar-fill {{ height: 100%; }}
+    .bar-before {{ background: linear-gradient(90deg, var(--c-error), var(--c-amber)); }}
+    .bar-after {{ background: linear-gradient(90deg, var(--c-success), var(--c-cyan)); box-shadow: 0 0 10px rgba(0, 240, 255, 0.35); }}
+    .bar-val {{ text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--c-white); }}
     .meta-strip {{
       display: flex;
       gap: 20px;
       flex-wrap: wrap;
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--c-silver);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #222;
     }}
-    .meta-strip strong {{ color: var(--text); }}
+    .meta-strip strong {{ color: var(--c-white); }}
     details.code-compare {{ margin-top: 14px; }}
     details.code-compare summary {{
       cursor: pointer;
-      color: var(--cyan);
-      font-size: 13px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--c-cyan);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }}
     .code-grid {{
       display: grid;
@@ -600,40 +751,55 @@ def generate_html_report(
       gap: 14px;
       margin-top: 10px;
     }}
-    .code-grid h4 {{ margin: 0 0 6px; font-size: 12.5px; color: var(--muted); }}
+    .code-grid h4 {{
+      font-family: var(--font-mono);
+      margin: 0 0 6px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--c-silver);
+    }}
     pre {{
       margin: 0;
-      background: #070d19;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      background: var(--c-void);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
       padding: 12px;
       overflow-x: auto;
-      font-size: 12px;
-      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--c-chrome);
     }}
+    pre code {{ background: transparent; padding: 0; color: var(--c-chrome); }}
     .matrix-grid {{
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }}
     .matrix-col {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
       padding: 20px 22px;
     }}
-    .matrix-col.benefits {{ border-top: 3px solid var(--green); }}
-    .matrix-col.drawbacks {{ border-top: 3px solid var(--amber); }}
-    .matrix-col h3 {{ margin: 0 0 12px; font-size: 17px; }}
-    .matrix-col.benefits h3 {{ color: var(--green); }}
-    .matrix-col.drawbacks h3 {{ color: var(--amber); }}
+    .matrix-col.benefits {{ border-top: 2px solid var(--c-success); }}
+    .matrix-col.drawbacks {{ border-top: 2px solid var(--c-amber); }}
+    .matrix-col h3 {{
+      font-family: var(--font-heading);
+      margin: 0 0 12px;
+      font-size: 17px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }}
+    .matrix-col.benefits h3 {{ color: var(--c-success); }}
+    .matrix-col.drawbacks h3 {{ color: var(--c-amber); }}
     .matrix-col ul {{ margin: 0; padding-left: 18px; }}
-    .matrix-col li {{ margin-bottom: 10px; font-size: 14px; color: #cbd5e1; }}
-    .matrix-col li strong {{ color: var(--text); }}
+    .matrix-col li {{ margin-bottom: 10px; font-size: 13px; color: var(--c-silver); }}
+    .matrix-col li strong {{ color: var(--c-white); }}
     .explainer-box {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
       padding: 20px 24px;
       margin-bottom: 24px;
     }}
@@ -642,77 +808,121 @@ def generate_html_report(
       gap: 8px;
       margin-bottom: 16px;
       flex-wrap: wrap;
+      border-bottom: 1px solid #222;
+      padding-bottom: 12px;
     }}
     .tab-btn {{
-      background: var(--surface-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 13px;
+      font-family: var(--font-mono);
+      background: var(--c-gunmetal);
+      color: var(--c-silver);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
+      padding: 7px 14px;
+      font-size: 12px;
       font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       cursor: pointer;
       transition: all 0.15s ease;
     }}
-    .tab-btn:hover {{ color: var(--text); border-color: var(--cyan); }}
+    .tab-btn:hover {{ color: var(--c-white); border-color: var(--c-cyan); }}
     .tab-btn.active {{
-      background: rgba(34, 211, 238, 0.15);
-      color: var(--cyan);
-      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--c-cyan);
+      border-color: var(--c-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
     }}
-    .tab-panel {{ display: none; font-size: 14.5px; color: #cbd5e1; }}
+    .tab-panel {{ display: none; font-size: 13.5px; color: var(--c-silver); }}
     .tab-panel.active {{ display: block; }}
     .tab-panel p {{ margin: 0 0 10px; }}
     .tab-panel ul, .tab-panel ol {{ margin: 6px 0 0; padding-left: 20px; }}
     .tab-panel li {{ margin-bottom: 7px; }}
-    .tab-panel strong {{ color: var(--text); }}
+    .tab-panel strong {{ color: var(--c-white); }}
     .apps-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 14px;
       margin-bottom: 24px;
     }}
     .app-card {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-top: 2px solid var(--c-steel);
+      border-radius: var(--radius);
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      transition: border-color 0.15s ease;
     }}
+    .app-card:hover {{ border-top-color: var(--c-cyan); }}
     .app-tag {{
       align-self: flex-start;
-      font-size: 11px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: var(--radius);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--c-cyan);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+    }}
+    .app-card h3 {{
+      font-family: var(--font-heading);
+      margin: 0;
+      font-size: 16px;
       letter-spacing: 0.08em;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(34, 211, 238, 0.12);
-      color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.3);
+      text-transform: uppercase;
+      color: var(--c-white);
     }}
-    .app-card h3 {{ margin: 0; font-size: 16px; color: var(--text); }}
-    .app-card p {{ margin: 0; font-size: 13.5px; color: var(--muted); }}
-    .app-impact {{ font-size: 12.5px; color: #6ee7b7; font-weight: 600; margin-top: auto; padding-top: 6px; }}
+    .app-card p {{ margin: 0; font-size: 12.5px; color: var(--c-silver); }}
+    .app-impact {{
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--c-success);
+      font-weight: 700;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed #222;
+    }}
     footer {{
-      margin-top: 36px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12.5px;
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--c-steel);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-mono);
+      color: var(--c-silver);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }}
+    footer strong {{ color: var(--c-cyan); }}
   </style>
 </head>
 <body>
+  <div class="top-bar">
+    <div class="brand-lockup">
+      <span class="brand-mark">GRAND CHALLENGE LABS</span>
+      <span class="brand-sub">// FRONTIER ENGINEERING</span>
+    </div>
+    <div class="sys-status">
+      <span class="status-dot"></span>
+      SYS.STATUS: OPERATIONAL
+    </div>
+  </div>
   <div class="container">
-    <header>
-      <div class="eyebrow">TENSORGRAPH // Diagrammatic Rewriting Compiler</div>
-      <h1>Executive Stakeholder Briefing &amp; Live Proof</h1>
+    <header class="hero">
+      <div class="eyebrow">TENSORGRAPH // DIAGRAMMATIC REWRITING COMPILER</div>
+      <h1>Executive Stakeholder Briefing</h1>
       <p class="subtitle">
-        Real end-to-end PyTorch FX compilation measured live on <strong>{device.type.upper()}</strong>
-        (PyTorch {html.escape(torch.__version__)}). Zero mocks, zero hand-written wrappers—every
-        number below is from an extracted, numerically verified <code>torch.fx.GraphModule</code>.
+        Live end-to-end PyTorch FX compilation measured on <strong>{device.type.upper()}</strong>
+        (PyTorch {html.escape(torch.__version__)}). Zero mocks, zero hand-written wrappers&mdash;every
+        metric below is extracted from a runnable, numerically verified <code>torch.fx.GraphModule</code>.
       </p>
     </header>
 
@@ -831,7 +1041,8 @@ def generate_html_report(
     </div>
 
     <footer>
-      Generated live by <code>examples/executive_stakeholder_demo.py</code> &bull; TENSORGRAPH Rewriting Compiler
+      <span><strong>GRAND CHALLENGE LABS</strong> // FRONTIER ENGINEERING</span>
+      <span>LIVE ARTIFACT: <code>examples/executive_stakeholder_demo.py</code></span>
     </footer>
   </div>
   <script>
