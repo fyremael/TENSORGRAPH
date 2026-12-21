@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TENSORGRAPH STUDIO // Grand Challenge Labs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Oswald:wght@400;500;700&family=Space+Mono:wght@400;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-void: #050505;
+      --c-black: #0a0a0a;
+      --c-gunmetal: #14171a;
+      --c-steel: #333333;
+      --c-silver: #a0a0a0;
+      --c-chrome: #e0e0e0;
+      --c-white: #ffffff;
+      --c-cyan: #00f0ff;
+      --c-amber: #ff9900;
+      --c-success: #00ff66;
+      --c-error: #ff2a2a;
+      --grid-line: rgba(255, 255, 255, 0.025);
+      --vignette: rgba(0, 0, 0, 0.72);
+      --scanline-opacity: 0.14;
+      --font-display: 'Syncopate', 'Arial Black', sans-serif;
+      --font-heading: 'Oswald', 'Impact', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+      --font-body: 'Space Mono', 'Consolas', monospace;
+      --radius: 2px;
+    }
+    [data-theme="light"] {
+      --c-void: #f3f5f8;
+      --c-black: #ffffff;
+      --c-gunmetal: #e9edf2;
+      --c-steel: #c5ccd6;
+      --c-silver: #475569;
+      --c-chrome: #1e293b;
+      --c-white: #090d16;
+      --c-cyan: #007791;
+      --c-amber: #b45309;
+      --c-success: #047857;
+      --c-error: #dc2626;
+      --grid-line: rgba(0, 119, 145, 0.065);
+      --vignette: rgba(15, 23, 42, 0.05);
+      --scanline-opacity: 0;
+    }
+    * { box-sizing: border-box; }
+    ::selection { background: var(--c-cyan); color: var(--c-void); }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      font-size: 13px;
+      background: var(--c-void);
+      color: var(--c-chrome);
+      min-height: 100vh;
+      padding: 0 20px 48px;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 50% 30%, transparent 55%, var(--vignette) 100%),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      pointer-events: none;
+      z-index: -1;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.12) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: var(--scanline-opacity);
+    }
+    .top-bar {
+      max-width: 1320px;
+      margin: 0 auto 20px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--c-steel);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { font-family: var(--font-display); font-weight: 700; color: var(--c-white); letter-spacing: 0.16em; }
+    .brand-sub { color: var(--c-cyan); font-weight: 700; }
+    .top-controls { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--c-steel);
+      background: var(--c-black);
+      color: var(--c-silver);
+    }
+    .pill strong { color: var(--c-white); }
+    .sys-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--c-success);
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      background: rgba(0, 255, 102, 0.06);
+      padding: 4px 10px;
+      border-radius: var(--radius);
+    }
+    .status-dot { width: 7px; height: 7px; background: var(--c-success); box-shadow: 0 0 8px var(--c-success); display: inline-block; }
+    .btn-ghost {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--c-cyan);
+      background: var(--c-black);
+      border: 1px solid var(--c-cyan);
+      border-radius: var(--radius);
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: var(--c-cyan); color: var(--c-black); }
+
+    .workspace {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .panel-title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--c-white);
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--c-steel);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-title::before { content: '//'; color: var(--c-cyan); font-family: var(--font-mono); }
+
+    .preset-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+    .preset-card {
+      text-align: left;
+      background: var(--c-gunmetal);
+      border: 1px solid var(--c-steel);
+      border-left: 3px solid var(--c-steel);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      color: var(--c-chrome);
+      font-family: var(--font-body);
+      transition: all 0.15s ease;
+    }
+    .preset-card:hover { border-color: var(--c-cyan); }
+    .preset-card.active {
+      border-color: var(--c-cyan);
+      border-left-color: var(--c-cyan);
+      background: rgba(0, 240, 255, 0.08);
+    }
+    .preset-name { font-family: var(--font-heading); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-white); }
+    .preset-desc { font-size: 11.5px; color: var(--c-silver); margin-top: 3px; }
+
+    .slider-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--c-silver);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .slider-row label strong { color: var(--c-cyan); }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--c-cyan); cursor: pointer; }
+
+    .btn-primary {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--c-cyan);
+      background: var(--c-cyan);
+      color: #050505;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 0 16px rgba(0, 240, 255, 0.35); }
+    .btn-primary:disabled { opacity: 0.5; cursor: wait; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+    .btn-secondary {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--c-steel);
+      background: var(--c-gunmetal);
+      color: var(--c-chrome);
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--c-cyan); color: var(--c-cyan); }
+    .btn-secondary:disabled, .btn-secondary.disabled { opacity: 0.4; pointer-events: none; }
+
+    .workbench { display: flex; flex-direction: column; gap: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .kpi {
+      background: var(--c-black);
+      border: 1px solid var(--c-steel);
+      border-left: 3px solid var(--c-cyan);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--c-silver); }
+    .kpi-value { font-family: var(--font-heading); font-size: 26px; font-weight: 700; color: var(--c-cyan); margin-top: 4px; }
+    .kpi-value.green { color: var(--c-success); }
+    .kpi-sub { font-family: var(--font-mono); font-size: 11px; color: var(--c-silver); margin-top: 2px; }
+
+    .bars { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+    .bar-row { display: grid; grid-template-columns: 165px 1fr 84px; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 12px; }
+    .bar-label { color: var(--c-silver); text-transform: uppercase; }
+    .bar-track { background: var(--c-void); border: 1px solid var(--c-steel); height: 12px; border-radius: var(--radius); overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.35s ease; }
+    .bar-before { background: linear-gradient(90deg, var(--c-error), var(--c-amber)); }
+    .bar-after { background: linear-gradient(90deg, var(--c-success), var(--c-cyan)); }
+    .bar-val { text-align: right; font-weight: 700; color: var(--c-white); font-variant-numeric: tabular-nums; }
+
+    .rewrite-list { margin: 10px 0 0; padding-left: 18px; color: var(--c-chrome); font-size: 12.5px; }
+    .rewrite-list li { margin-bottom: 5px; }
+
+    .graph-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 780px) { .graph-compare { grid-template-columns: 1fr; } }
+    .graph-col h4 {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--c-silver);
+      margin: 0 0 10px;
+    }
+    .node-flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .node-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--c-steel);
+      background: var(--c-gunmetal);
+      color: var(--c-chrome);
+    }
+    .node-chip.io { border-style: dashed; color: var(--c-silver); background: transparent; }
+    .node-chip.fused {
+      border-color: var(--c-success);
+      color: var(--c-success);
+      background: rgba(0, 255, 102, 0.09);
+      font-weight: 700;
+    }
+    .node-arrow { color: var(--c-silver); font-family: var(--font-mono); font-size: 11px; }
+
+    .infer-console {
+      background: var(--c-void);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--c-chrome);
+      min-height: 76px;
+      white-space: pre-wrap;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--c-cyan);
+    }
+    .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 780px) { .code-grid { grid-template-columns: 1fr; } }
+    pre {
+      margin: 0;
+      background: var(--c-void);
+      border: 1px solid var(--c-steel);
+      border-radius: var(--radius);
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--c-chrome);
+      max-height: 320px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand-lockup">
+      <span class="brand-mark">GRAND CHALLENGE LABS</span>
+      <span class="brand-sub">// TENSORGRAPH STUDIO</span>
+    </div>
+    <div class="top-controls">
+      <span class="pill" id="hw-pill">HARDWARE: <strong>PROBING...</strong></span>
+      <button class="btn-ghost" id="theme-toggle" onclick="toggleTheme()">MODE: LIGHT</button>
+      <div class="sys-status"><span class="status-dot"></span> LIVE COMPILER READY</div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- Left Control Rail -->
+    <aside class="panel">
+      <h2 class="panel-title">Model &amp; Parameters</h2>
+      <div class="preset-list">
+        <button class="preset-card active" data-preset="deltanet_hybrid" onclick="selectPreset('deltanet_hybrid', this)">
+          <div class="preset-name">1. Gated DeltaNet Hybrid LLM</div>
+          <div class="preset-desc">LoRA merge + 5-way QKVGB + SwiGLU + shape-aware DeltaNet</div>
+        </button>
+        <button class="preset-card" data-preset="linear_attn" onclick="selectPreset('linear_attn', this)">
+          <div class="preset-name">2. Shape-Aware Linear Attention</div>
+          <div class="preset-desc">Drag SeqLen across HeadDim to watch (QK^T)V flip to Q(K^TV)</div>
+        </button>
+        <button class="preset-card" data-preset="lora_adapter" onclick="selectPreset('lora_adapter', this)">
+          <div class="preset-name">3. LoRA / Bottleneck Serving</div>
+          <div class="preset-desc">Folds Identity + Linear + Linear + BN1d + ReLU + Abs (7 &rarr; 2)</div>
+        </button>
+        <button class="preset-card" data-preset="resnet_block" onclick="selectPreset('resnet_block', this)">
+          <div class="preset-name">4. ResNet Residual Block</div>
+          <div class="preset-desc">2D Monoidal Interchange folds Conv+BN inside skip branch</div>
+        </button>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row" id="row-layers">
+          <label>Layers <strong id="val-layers">4</strong></label>
+          <input type="range" id="in-layers" min="1" max="8" step="1" value="4" oninput="syncSliders()" />
+        </div>
+        <div class="slider-row" id="row-seq">
+          <label>Seq Length (N) <strong id="val-seq">256</strong></label>
+          <input type="range" id="in-seq" min="16" max="512" step="16" value="256" oninput="syncSliders()" />
+        </div>
+        <div class="slider-row" id="row-head">
+          <label>Head Dim (d) <strong id="val-head">32</strong></label>
+          <input type="range" id="in-head" min="16" max="128" step="16" value="32" oninput="syncSliders()" />
+        </div>
+        <div class="slider-row" id="row-dim">
+          <label>Hidden Dim <strong id="val-dim">128</strong></label>
+          <input type="range" id="in-dim" min="64" max="256" step="64" value="128" oninput="syncSliders()" />
+        </div>
+        <div class="slider-row" id="row-rank">
+          <label>LoRA Rank <strong id="val-rank">16</strong></label>
+          <input type="range" id="in-rank" min="8" max="64" step="8" value="16" oninput="syncSliders()" />
+        </div>
+        <div class="slider-row" id="row-channels">
+          <label>Conv Channels <strong id="val-channels">32</strong></label>
+          <input type="range" id="in-channels" min="16" max="64" step="16" value="32" oninput="syncSliders()" />
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-compile" onclick="runCompile()">[ COMPILE &amp; VERIFY LIVE ]</button>
+
+      <div class="action-grid">
+        <button class="btn-secondary" id="btn-infer" disabled onclick="runInference()">[ RUN LIVE INFERENCE ]</button>
+        <a class="btn-secondary disabled" id="btn-export-py" href="#">[ EXPORT OPTIMIZED PYTHON FX ]</a>
+        <a class="btn-secondary disabled" id="btn-export-json" href="#">[ EXPORT AUDIT CERTIFICATE JSON ]</a>
+      </div>
+    </aside>
+
+    <!-- Right Live Workbench -->
+    <main class="workbench">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label" id="kpi-ops-label">Ops / GEMMs</div>
+          <div class="kpi-value" id="kpi-ops">&mdash;</div>
+          <div class="kpi-sub" id="kpi-ops-sub">Click Compile &amp; Verify</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Live Speedup</div>
+          <div class="kpi-value green" id="kpi-speedup">&mdash;</div>
+          <div class="kpi-sub" id="kpi-lat-sub">Real measured latency</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Numerical Parity</div>
+          <div class="kpi-value green" id="kpi-verify">&mdash;</div>
+          <div class="kpi-sub" id="kpi-diff-sub">torch.allclose check</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">AOT Compile Time</div>
+          <div class="kpi-value" id="kpi-compile">&mdash;</div>
+          <div class="kpi-sub" id="kpi-session-sub">Session: none</div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <h2 class="panel-title">Live Latency &amp; Applied Rewrites</h2>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bar-label">PyTorch Baseline</span>
+            <div class="bar-track"><div class="bar-fill bar-before" id="bar-before" style="width: 0%"></div></div>
+            <span class="bar-val" id="val-lat-before">&mdash;</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">TENSORGRAPH Compiled</span>
+            <div class="bar-track"><div class="bar-fill bar-after" id="bar-after" style="width: 0%"></div></div>
+            <span class="bar-val" id="val-lat-after">&mdash;</span>
+          </div>
+        </div>
+        <ul class="rewrite-list" id="rewrite-list">
+          <li>Select a model preset on the left and click <strong>[ COMPILE &amp; VERIFY LIVE ]</strong> to run the real TENSORGRAPH compiler.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">Visual FX Computation Graph (Before vs. After)</h2>
+        <div class="graph-compare">
+          <div class="graph-col">
+            <h4>Before Compilation</h4>
+            <div class="node-flow" id="nodes-before"><span class="node-chip io">Waiting for compile...</span></div>
+          </div>
+          <div class="graph-col">
+            <h4>After TENSORGRAPH</h4>
+            <div class="node-flow" id="nodes-after"><span class="node-chip io">Waiting for compile...</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">Live Inference Playground</h2>
+        <div class="infer-console" id="infer-console">Compile a model first, then click [ RUN LIVE INFERENCE ] to execute fresh random tensors side-by-side through both Baseline and TENSORGRAPH-compiled models.</div>
+      </section>
+
+      <section class="panel">
+        <details>
+          <summary>Inspect Real Generated PyTorch FX Source (Before vs. After)</summary>
+          <div class="code-grid">
+            <div>
+              <h4 style="font-family:var(--font-mono);font-size:11px;color:var(--c-silver);margin:0 0 6px;">BEFORE (ORIGINAL FX)</h4>
+              <pre id="code-before">// Compile a preset to inspect generated FX code</pre>
+            </div>
+            <div>
+              <h4 style="font-family:var(--font-mono);font-size:11px;color:var(--c-cyan);margin:0 0 6px;">AFTER (TENSORGRAPH COMPILED FX)</h4>
+              <pre id="code-after">// Compile a preset to inspect generated FX code</pre>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentPreset = 'deltanet_hybrid';
+    let currentSessionId = null;
+
+    const PRESET_SLIDERS = {
+      deltanet_hybrid: ['layers', 'seq', 'dim', 'rank'],
+      linear_attn: ['seq', 'head'],
+      lora_adapter: ['dim', 'rank'],
+      resnet_block: ['channels'],
+    };
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isLight = root.getAttribute('data-theme') === 'light';
+      const btn = document.getElementById('theme-toggle');
+      if (isLight) {
+        root.removeAttribute('data-theme');
+        btn.textContent = 'MODE: LIGHT';
+      } else {
+        root.setAttribute('data-theme', 'light');
+        btn.textContent = 'MODE: DARK';
+      }
+    }
+
+    function syncSliders() {
+      ['layers', 'seq', 'head', 'dim', 'rank', 'channels'].forEach(k => {
+        document.getElementById('val-' + k).textContent = document.getElementById('in-' + k).value;
+      });
+    }
+
+    function selectPreset(preset, btn) {
+      currentPreset = preset;
+      document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      const visible = PRESET_SLIDERS[preset] || [];
+      ['layers', 'seq', 'head', 'dim', 'rank', 'channels'].forEach(k => {
+        document.getElementById('row-' + k).style.display = visible.includes(k) ? 'block' : 'none';
+      });
+    }
+
+    function renderNodeChips(containerId, nodes) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      const capped = nodes.slice(0, 28);
+      capped.forEach((n, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'node-chip ' + (n.kind || '');
+        chip.textContent = n.op;
+        el.appendChild(chip);
+        if (idx < capped.length - 1) {
+          const arrow = document.createElement('span');
+          arrow.className = 'node-arrow';
+          arrow.textContent = '→';
+          el.appendChild(arrow);
+        }
+      });
+      if (nodes.length > capped.length) {
+        const more = document.createElement('span');
+        more.className = 'node-chip io';
+        more.textContent = `+${nodes.length - capped.length} more`;
+        el.appendChild(more);
+      }
+    }
+
+    async function runCompile() {
+      const btn = document.getElementById('btn-compile');
+      btn.disabled = true;
+      btn.textContent = '[ COMPILING VIA E-GRAPH... ]';
+      try {
+        const payload = {
+          preset: currentPreset,
+          layers: parseInt(document.getElementById('in-layers').value),
+          seq_len: parseInt(document.getElementById('in-seq').value),
+          head_dim: parseInt(document.getElementById('in-head').value),
+          dim: parseInt(document.getElementById('in-dim').value),
+          lora_rank: parseInt(document.getElementById('in-rank').value),
+          channels: parseInt(document.getElementById('in-channels').value),
+          batch_size: 2,
+        };
+        const resp = await fetch('/api/compile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Compile failed');
+
+        currentSessionId = data.session_id;
+        document.getElementById('kpi-ops-label').textContent = data.ops_unit;
+        document.getElementById('kpi-ops').textContent = `${data.ops_before} → ${data.ops_after}`;
+        const pct = data.ops_before > 0 ? Math.round(((data.ops_before - data.ops_after) / data.ops_before) * 100) : 0;
+        document.getElementById('kpi-ops-sub').textContent = pct > 0 ? `${pct}% eliminated` : 'Reordered by shape';
+
+        document.getElementById('kpi-speedup').textContent = `${data.speedup.toFixed(2)}x`;
+        document.getElementById('kpi-lat-sub').textContent = `${data.latency_before_ms.toFixed(3)} → ${data.latency_after_ms.toFixed(3)} ms`;
+
+        document.getElementById('kpi-verify').textContent = data.allclose ? 'PASS' : 'CHECK';
+        document.getElementById('kpi-diff-sub').textContent = `max_diff: ${data.max_diff.toExponential(2)}`;
+
+        document.getElementById('kpi-compile').textContent = `${data.compile_ms.toFixed(1)} ms`;
+        document.getElementById('kpi-session-sub').textContent = `Session: ${data.session_id}`;
+
+        document.getElementById('bar-before').style.width = '100%';
+        const afterPct = Math.min(100, Math.max(6, (data.latency_after_ms / Math.max(data.latency_before_ms, 1e-6)) * 100));
+        document.getElementById('bar-after').style.width = `${afterPct.toFixed(1)}%`;
+        document.getElementById('val-lat-before').textContent = `${data.latency_before_ms.toFixed(3)} ms`;
+        document.getElementById('val-lat-after').textContent = `${data.latency_after_ms.toFixed(3)} ms`;
+
+        const ul = document.getElementById('rewrite-list');
+        ul.innerHTML = '';
+        data.rewrites.forEach(r => {
+          const li = document.createElement('li');
+          li.textContent = r;
+          ul.appendChild(li);
+        });
+
+        renderNodeChips('nodes-before', data.nodes_before);
+        renderNodeChips('nodes-after', data.nodes_after);
+
+        document.getElementById('code-before').textContent = data.fx_code_before;
+        document.getElementById('code-after').textContent = data.fx_code_after;
+
+        document.getElementById('btn-infer').disabled = false;
+        const pyBtn = document.getElementById('btn-export-py');
+        const jsonBtn = document.getElementById('btn-export-json');
+        pyBtn.href = `/api/export/python/${data.session_id}`;
+        jsonBtn.href = `/api/export/certificate/${data.session_id}`;
+        pyBtn.classList.remove('disabled');
+        jsonBtn.classList.remove('disabled');
+
+        document.getElementById('infer-console').textContent =
+          `[COMPILED] Session ${data.session_id} ready on ${data.device}.\nClick [ RUN LIVE INFERENCE ] to execute fresh random tensors through both models.`;
+      } catch (err) {
+        document.getElementById('infer-console').textContent = `[ERROR] ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '[ COMPILE & VERIFY LIVE ]';
+      }
+    }
+
+    async function runInference() {
+      if (!currentSessionId) return;
+      const btn = document.getElementById('btn-infer');
+      btn.disabled = true;
+      try {
+        const resp = await fetch(`/api/infer/${currentSessionId}`, { method: 'POST' });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.detail || 'Inference failed');
+        document.getElementById('infer-console').textContent =
+          `[LIVE INFERENCE] Session ${d.session_id} | Output Shape: [${d.output_shape.join(', ')}]\n` +
+          `  Baseline : ${d.baseline_ms.toFixed(3)} ms  |  Sample[0..5]: [${d.preview_baseline.join(', ')}]\n` +
+          `  Compiled : ${d.compiled_ms.toFixed(3)} ms  |  Sample[0..5]: [${d.preview_compiled.join(', ')}]\n` +
+          `  Result   : ${d.speedup.toFixed(2)}x speedup  |  max_diff=${d.max_diff.toExponential(2)}  |  allclose=${d.allclose ? 'PASS' : 'CHECK'}`;
+      } catch (err) {
+        document.getElementById('infer-console').textContent = `[ERROR] ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function init() {
+      syncSliders();
+      selectPreset('deltanet_hybrid', document.querySelector('.preset-card[data-preset="deltanet_hybrid"]'));
+      try {
+        const r = await fetch('/api/health');
+        const h = await r.json();
+        document.getElementById('hw-pill').innerHTML = `HARDWARE: <strong>${h.device} (${h.pytorch_version})</strong>`;
+      } catch (_) {}
+      // Auto-compile default preset on load so the workbench opens alive!
+      runCompile();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
